@@ -3,10 +3,12 @@ mod check;
 mod compile;
 mod config;
 mod gen;
+mod interactive;
 mod lang;
 mod output;
 mod problem;
 mod runner;
+mod scoring;
 mod toolchain;
 mod verdict;
 

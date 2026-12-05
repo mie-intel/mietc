@@ -10,6 +10,9 @@ use sha2::{Digest, Sha256};
 use crate::compile::{self, CompileError, Program, Role};
 use crate::config::ToolConfig;
 use crate::problem::Problem;
+use crate::runner::{self, RunRequest};
+use crate::scoring;
+use crate::verdict::Verdict;
 
 #[derive(Debug, Clone)]
 pub struct TestCase {
@@ -117,7 +120,50 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
         }
         fs::write(&hash_file, &hash).map_err(|e| e.to_string())?;
     }
+    if !problem.is_interactive() {
+        check_samples(problem, cfg)?;
+    }
     test_set(&tc)
+}
+
+/// samples/sample_i.{in,out} must exist and match the model solution, judged by the scorer.
+fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
+    let model = build(problem, &problem.model_solution()?, Role::Solution, cfg)?;
+    let scorer = match problem.scorer() {
+        Some(s) => Some(build(problem, &s, Role::Scorer, cfg)?),
+        None => None,
+    };
+    let work = problem.work_dir()?;
+    for i in 1..=problem.config.sample_cases {
+        let input = problem.dir.join(format!("samples/sample_{i}.in"));
+        let expected = problem.dir.join(format!("samples/sample_{i}.out"));
+        for f in [&input, &expected] {
+            if !f.is_file() {
+                return Err(format!("{} is missing", compile::display_name(problem, f)));
+            }
+        }
+        let got = work.join(format!("sample_{i}.out"));
+        let req = RunRequest {
+            argv: model.argv.clone(),
+            stdin: input.clone(),
+            stdout: got.clone(),
+            cwd: work.clone(),
+            time_limit_ms: problem.config.time_limit_ms,
+            memory_limit_mb: problem.config.memory_limit_mb,
+        };
+        let r = runner::run(&req).map_err(|e| format!("running model solution: {e}"))?;
+        let verdict = match runner::classify(&r, &req) {
+            Some(v) => v,
+            None => scoring::score(scorer.as_ref(), &input, &expected, &got, &work)?,
+        };
+        if verdict != Verdict::Ac {
+            return Err(format!(
+                "samples/sample_{i}.out does not match model solution output ({})",
+                verdict.short()
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Solutions print CRLF on Windows; test data must be LF everywhere.

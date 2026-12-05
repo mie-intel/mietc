@@ -74,3 +74,29 @@ fn gen_path_with_space() {
     assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
     assert!(dir.join("tc/aplusb_1_1.out").is_file());
 }
+
+#[test]
+fn gen_detects_bad_sample() {
+    let (_t, dir) = problem("aplusb");
+    fs::write(dir.join("samples/sample_1.out"), "11\n").unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!o.status.success());
+    assert!(stderr(&o).contains("samples/sample_1.out does not match model solution output"), "{}", stderr(&o));
+}
+
+#[test]
+fn gen_detects_missing_sample() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_file(dir.join("samples/sample_1.in")).unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!o.status.success());
+    assert!(stderr(&o).contains("samples/sample_1.in is missing"), "{}", stderr(&o));
+}
+
+#[test]
+fn gen_interactive_fixture() {
+    let (_t, dir) = problem("interactive");
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    assert!(dir.join("tc/interactive_1.in").is_file());
+}

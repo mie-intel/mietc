@@ -1,0 +1,10 @@
+{
+  "code": "B",
+  "title": "Guess",
+  "memory_limit_mb": 64,
+  "time_limit_ms": 2000,
+  "sample_cases": 0,
+  "solutions": [],
+  "executable_name": "guess",
+  "interactive": true
+}
