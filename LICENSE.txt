@@ -1,6 +1,7 @@
 The MIT License (MIT)
 
-Copyright (c) Ashar Fuadi
+Copyright (c) 2026 mie-intel
+Copyright (c) Ashar Fuadi (tcframe)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
