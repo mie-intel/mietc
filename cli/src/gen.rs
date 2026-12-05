@@ -170,6 +170,7 @@ fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
             cwd: work.clone(),
             time_limit_ms: problem.config.time_limit_ms,
             memory_limit_mb: problem.config.memory_limit_mb,
+            stop: None,
         };
         let r = runner::run(&req).map_err(|e| format!("running model solution: {e}"))?;
         let verdict = match runner::classify(&r, &req) {

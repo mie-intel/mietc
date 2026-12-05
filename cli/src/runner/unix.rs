@@ -3,10 +3,11 @@
 use std::io;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Command, Stdio};
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use super::{wall_limit_ms, Exit, RunRequest, RunResult, OUTPUT_LIMIT_BYTES};
+use super::{should_kill, Exit, Kill, RunRequest, RunResult, OUTPUT_LIMIT_BYTES};
 
 pub fn is_cpu_limit_exit(exit: Exit) -> bool {
     exit == Exit::Signal(libc::SIGXCPU)
@@ -20,7 +21,7 @@ fn set_limit(resource: libc::__rlimit_resource_t, soft: u64, hard: u64) -> io::R
     Ok(())
 }
 
-pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
+pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, _watch_output: Option<&Path>) -> io::Result<RunResult> {
     let cpu_s = req.time_limit_ms.div_ceil(1000) + 1;
     // Virtual memory gets headroom (runtimes reserve more than they touch);
     // MLE is judged on peak resident memory instead.
@@ -41,13 +42,16 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResul
     let child = cmd.spawn()?;
     let pid = child.id() as libc::pid_t;
     let (done_tx, done_rx) = mpsc::channel::<()>();
-    let wall = Duration::from_millis(wall_limit_ms(req.time_limit_ms));
-    let watcher = std::thread::spawn(move || {
-        if done_rx.recv_timeout(wall).is_err() {
-            unsafe { libc::kill(pid, libc::SIGKILL) };
-            return true;
+    // Output size is capped by RLIMIT_FSIZE, so only the wall clock and the stop flag are watched.
+    let watched = RunRequest { stop: req.stop.clone(), ..req.clone() };
+    let watcher = std::thread::spawn(move || loop {
+        if done_rx.recv_timeout(Duration::from_millis(20)).is_ok() {
+            return false;
         }
-        false
+        if let Some(why) = should_kill(&watched, start, None) {
+            unsafe { libc::kill(pid, libc::SIGKILL) };
+            return why == Kill::Wall;
+        }
     });
 
     let mut status: libc::c_int = 0;

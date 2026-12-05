@@ -25,6 +25,7 @@ pub fn score(scorer: Option<&Program>, input: &Path, expected: &Path, got: &Path
         cwd: work.to_path_buf(),
         time_limit_ms: 10_000,
         memory_limit_mb: 2048,
+        stop: None,
     };
     let r = runner::run(&req).map_err(|e| format!("running scorer: {e}"))?;
     let text = fs::read_to_string(&out).unwrap_or_default();

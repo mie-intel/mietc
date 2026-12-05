@@ -4,6 +4,8 @@
 use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::compile::Program;
@@ -36,6 +38,38 @@ pub fn run(
         s
     });
 
+    // A thread owns the communicator. If it exits while the solution is still
+    // running, it has decided: stop the solution. (On Linux SIGPIPE usually does
+    // this; Windows has no SIGPIPE and the solution would spin until TLE.)
+    let stop = Arc::new(AtomicBool::new(false));
+    let solution_done = Arc::new(AtomicBool::new(false));
+    let comm_thread = {
+        let (stop, solution_done) = (stop.clone(), solution_done.clone());
+        std::thread::spawn(move || {
+            let mut deadline: Option<Instant> = None;
+            loop {
+                match comm.try_wait() {
+                    Ok(Some(_)) | Err(_) => {
+                        if !solution_done.load(Ordering::SeqCst) {
+                            stop.store(true, Ordering::SeqCst);
+                        }
+                        return;
+                    }
+                    Ok(None) => {}
+                }
+                // The communicator gets EOF once the solution is gone; give it a moment.
+                if solution_done.load(Ordering::SeqCst)
+                    && Instant::now() > *deadline.get_or_insert_with(|| Instant::now() + Duration::from_secs(5))
+                {
+                    let _ = comm.kill();
+                    let _ = comm.wait();
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        })
+    };
+
     let req = RunRequest {
         argv: solution.argv.clone(),
         stdin: input.to_path_buf(),
@@ -43,27 +77,23 @@ pub fn run(
         cwd: cwd.to_path_buf(),
         time_limit_ms,
         memory_limit_mb,
+        stop: Some(stop.clone()),
     };
-    let mut result = runner::run_with_stdio(&req, to_solution, from_solution).map_err(|e| format!("running solution: {e}"))?;
-
-    // The communicator gets EOF once the solution is gone; give it a moment, then kill it.
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while comm.try_wait().map_err(|e| e.to_string())?.is_none() {
-        if Instant::now() > deadline {
-            let _ = comm.kill();
-            let _ = comm.wait();
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let run = runner::run_with_stdio(&req, to_solution, from_solution);
+    solution_done.store(true, Ordering::SeqCst);
+    let _ = comm_thread.join();
+    let mut result = run.map_err(|e| format!("running solution: {e}"))?;
     let comm_stderr = err_reader.join().unwrap_or_default();
+    let communicator_decided_first = stop.load(Ordering::SeqCst);
 
     // Writing to a communicator that already decided is not the solution's fault.
     if is_broken_pipe(result.exit) {
         result.exit = Exit::Code(0);
     }
-    if let Some(v) = runner::classify(&result, &req) {
-        return Ok((v, result));
+    if !communicator_decided_first {
+        if let Some(v) = runner::classify(&result, &req) {
+            return Ok((v, result));
+        }
     }
     match comm_stderr.lines().next().map(str::trim) {
         Some("AC") => Ok((Verdict::Ac, result)),
@@ -93,8 +123,13 @@ mod tests {
     }
 
     fn build(dir: &Path, rel: &str) -> Program {
+        let src = if rel.starts_with("programs/") {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(rel)
+        } else {
+            fixture(rel)
+        };
         let out = dir.join(rel.replace(['/', '.'], "_") + if cfg!(windows) { ".exe" } else { "" });
-        assert!(std::process::Command::new("g++").arg("-O2").arg(fixture(rel)).arg("-o").arg(&out).status().unwrap().success());
+        assert!(std::process::Command::new("g++").arg("-O2").arg(src).arg("-o").arg(&out).status().unwrap().success());
         Program { lang: Language::Cpp, argv: vec![out.to_string_lossy().to_string()] }
     }
 
@@ -111,6 +146,15 @@ mod tests {
     fn interactive_ac_and_wa() {
         assert_eq!(play("solutions/ac/binary_search.cpp", 7).0, Verdict::Ac);
         assert_eq!(play("solutions/wa/always_one.cpp", 7).0, Verdict::Wa);
+    }
+
+    /// After the communicator has decided, a solution that keeps writing into the
+    /// closed pipe (Windows has no SIGPIPE) must get the communicator's verdict.
+    #[test]
+    fn communicator_verdict_wins_once_it_has_decided() {
+        let (v, r) = play("programs/always_one_nosigpipe.cpp", 7);
+        assert_eq!(v, Verdict::Wa, "{r:?}");
+        assert!(r.wall_ms < 2000, "solution should be stopped soon after the communicator exits: {r:?}");
     }
 
     #[test]

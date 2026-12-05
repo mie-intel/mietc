@@ -106,6 +106,7 @@ impl<'a> Judge<'a> {
                     cwd: out_dir.clone(),
                     time_limit_ms: tl,
                     memory_limit_mb: ml,
+                    stop: None,
                 };
                 let r = runner::run(&req).map_err(|e| format!("running {}: {e}", sol.rel_name))?;
                 let v = match runner::classify(&r, &req) {

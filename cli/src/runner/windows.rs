@@ -2,6 +2,7 @@
 
 use std::io;
 use std::os::windows::io::AsRawHandle;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
@@ -16,7 +17,7 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
-use super::{wall_limit_ms, Exit, RunRequest, RunResult};
+use super::{should_kill, Exit, Kill, RunRequest, RunResult};
 
 /// Exit code Windows gives a process killed by JOB_OBJECT_LIMIT_PROCESS_TIME
 /// (ERROR_NOT_ENOUGH_QUOTA).
@@ -38,7 +39,7 @@ fn check(ok: i32) -> io::Result<()> {
     if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
 }
 
-pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
+pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, watch_output: Option<&Path>) -> io::Result<RunResult> {
     // No "has stopped working" dialog for crashing solutions (children inherit
     // the error mode); otherwise a crash waits for the wall limit and looks like TLE.
     unsafe { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX) };
@@ -79,10 +80,14 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResul
         return Err(e);
     }
 
-    let wall = wall_limit_ms(req.time_limit_ms) as u32;
-    let killed_by_wall = unsafe { WaitForSingleObject(process, wall) } == WAIT_TIMEOUT;
-    if killed_by_wall {
-        unsafe { TerminateJobObject(job.0, 1) };
+    // Windows has no file-size limit, so the output file is watched here too.
+    let mut killed_by_wall = false;
+    while unsafe { WaitForSingleObject(process, 20) } == WAIT_TIMEOUT {
+        if let Some(why) = should_kill(req, start, watch_output) {
+            killed_by_wall = why == Kill::Wall;
+            unsafe { TerminateJobObject(job.0, 1) };
+            break;
+        }
     }
     let status = child.wait()?;
     let wall_ms = start.elapsed().as_millis() as u64;

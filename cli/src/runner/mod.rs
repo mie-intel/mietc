@@ -4,6 +4,8 @@ use std::fs::File;
 use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use crate::verdict::Verdict;
 
@@ -24,6 +26,8 @@ pub struct RunRequest {
     pub cwd: PathBuf,
     pub time_limit_ms: u64,
     pub memory_limit_mb: u64,
+    /// Set from another thread to kill the program early (interactive problems).
+    pub stop: Option<Arc<AtomicBool>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +59,7 @@ pub fn wall_limit_ms(time_limit_ms: u64) -> u64 {
 pub fn run(req: &RunRequest) -> io::Result<RunResult> {
     let stdin = File::open(&req.stdin)?;
     let stdout = File::create(&req.stdout)?;
-    let mut r = run_with_stdio(req, Stdio::from(stdin), Stdio::from(stdout))?;
+    let mut r = sys::run(req, Stdio::from(stdin), Stdio::from(stdout), Some(&req.stdout))?;
     r.output_limit_exceeded = std::fs::metadata(&req.stdout).map(|m| m.len() >= OUTPUT_LIMIT_BYTES)?;
     Ok(r)
 }
@@ -63,7 +67,29 @@ pub fn run(req: &RunRequest) -> io::Result<RunResult> {
 /// Run with caller-provided stdio (pipes for interactive problems).
 /// `req.stdin` / `req.stdout` are ignored.
 pub fn run_with_stdio(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
-    sys::run(req, stdin, stdout)
+    sys::run(req, stdin, stdout, None)
+}
+
+/// Why a watched run should be killed now, if at all.
+#[derive(Debug, PartialEq, Eq)]
+enum Kill {
+    Wall,
+    Stop,
+    Output,
+}
+
+/// Checked every few milliseconds while a program runs.
+fn should_kill(req: &RunRequest, start: std::time::Instant, watch_output: Option<&std::path::Path>) -> Option<Kill> {
+    if start.elapsed().as_millis() as u64 > wall_limit_ms(req.time_limit_ms) {
+        return Some(Kill::Wall);
+    }
+    if req.stop.as_ref().is_some_and(|s| s.load(std::sync::atomic::Ordering::SeqCst)) {
+        return Some(Kill::Stop);
+    }
+    if watch_output.is_some_and(|p| std::fs::metadata(p).is_ok_and(|m| m.len() >= OUTPUT_LIMIT_BYTES)) {
+        return Some(Kill::Output);
+    }
+    None
 }
 
 /// The verdict decided by resources and exit status alone; None means the
@@ -75,11 +101,11 @@ pub fn classify(r: &RunResult, req: &RunRequest) -> Option<Verdict> {
     // it can run out of time; here it runs on with headroom.
     if r.peak_mem_kb > limit_kb {
         Some(Verdict::Mle)
-    } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
-        Some(Verdict::Tle)
     } else if r.output_limit_exceeded {
         // A program printing without end: wrong output, whatever killed it.
         Some(Verdict::Wa)
+    } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
+        Some(Verdict::Tle)
     } else if crashed && r.peak_mem_kb * 10 >= limit_kb * 9 {
         Some(Verdict::Mle)
     } else if crashed {
@@ -112,6 +138,7 @@ mod tests {
             cwd: dir.to_path_buf(),
             time_limit_ms: tl,
             memory_limit_mb: ml,
+            stop: None,
         }
     }
 
@@ -124,7 +151,8 @@ mod tests {
         assert_eq!(r.exit, Exit::Code(0));
         assert!(r.wall_ms < 1000);
         assert!(r.peak_mem_kb > 0);
-        assert_eq!(std::fs::read_to_string(t.path().join("out.txt")).unwrap(), "10\n");
+        let out = std::fs::read_to_string(t.path().join("out.txt")).unwrap();
+        assert_eq!(out.replace('\r', ""), "10\n");
     }
 
     #[test]
@@ -175,7 +203,7 @@ mod tests {
     fn memory_over_limit_wins_over_time() {
         let q = RunRequest {
             argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
-            time_limit_ms: 1000, memory_limit_mb: 256,
+            time_limit_ms: 1000, memory_limit_mb: 256, stop: None,
         };
         let r = RunResult { cpu_ms: 1500, wall_ms: 1600, peak_mem_kb: 300 * 1024, exit: Exit::Code(0), killed_by_wall: false, output_limit_exceeded: false };
         assert_eq!(classify(&r, &q), Some(Verdict::Mle));
@@ -193,11 +221,25 @@ mod tests {
     }
 
     #[test]
+    fn output_limit_wins_over_wall_kill() {
+        // Windows cannot cap file size, so a print loop runs until the wall limit.
+        let q = RunRequest {
+            argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
+            time_limit_ms: 1000, memory_limit_mb: 256, stop: None,
+        };
+        let r = RunResult { cpu_ms: 2500, wall_ms: 3000, peak_mem_kb: 1024, exit: Exit::Code(1), killed_by_wall: true, output_limit_exceeded: true };
+        assert_eq!(classify(&r, &q), Some(Verdict::Wa));
+    }
+
+    #[test]
     fn huge_output_does_not_hang() {
         let t = tempfile::tempdir().unwrap();
         let q = req(t.path(), "bigout", 5000, 256);
         let r = run(&q).unwrap();
         assert_eq!(classify(&r, &q), None, "{r:?}");
-        assert_eq!(std::fs::metadata(t.path().join("out.txt")).unwrap().len(), 50 * 1024 * 1025);
+        // 50*1024 lines of 1025 bytes; Windows text mode adds a '\r' per line.
+        let lines = 50 * 1024;
+        let size = std::fs::metadata(t.path().join("out.txt")).unwrap().len();
+        assert!(size == lines * 1025 || size == lines * 1026, "{size}");
     }
 }
