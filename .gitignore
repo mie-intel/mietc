@@ -6,3 +6,6 @@ docs/_build
 cmake-build-debug
 CLAUDE.md
 docs/superpowers
+ref-icpc/
+.claude/
+TASK.md
