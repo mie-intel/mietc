@@ -100,3 +100,33 @@ fn gen_interactive_fixture() {
     assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
     assert!(dir.join("tc/interactive_1.in").is_file());
 }
+
+#[test]
+fn gen_without_scorer_uses_default_scorer() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_file(dir.join("scorer.cpp")).unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    assert!(dir.join("tc/aplusb_1_1.out").is_file());
+}
+
+#[test]
+fn default_scorer_ignores_whitespace_and_detects_wrong() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_file(dir.join("scorer.cpp")).unwrap();
+    fs::write(dir.join("samples/sample_1.out"), "  10  \n\n").unwrap();
+    mietc(&dir).arg("gen").assert().success();
+    fs::write(dir.join("samples/sample_1.out"), "11\n").unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(stderr(&o).contains("samples/sample_1.out does not match"), "{}", stderr(&o));
+}
+
+/// Model solutions with deep recursion must not crash during generation
+/// (tcframe runs them under the default 8MB stack; DOMjudge allows much more).
+#[test]
+fn gen_deep_recursion_model() {
+    let (_t, dir) = problem("aplusb");
+    fs::copy(fixture("programs/deep.cpp"), dir.join("solution.cpp")).unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+}

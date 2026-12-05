@@ -69,6 +69,21 @@ pub fn build(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> Res
     }
 }
 
+/// The problem's scorer.cpp, or mietc's built-in token-compare scorer when it has none.
+pub fn scorer_program(problem: &Problem, cfg: &ToolConfig) -> Result<Program, String> {
+    let src = match problem.scorer() {
+        Some(s) => s,
+        None => {
+            let p = problem.work_dir()?.join("default_scorer.cpp");
+            if fs::read_to_string(&p).ok().as_deref() != Some(crate::assets::DEFAULT_SCORER_CPP) {
+                fs::write(&p, crate::assets::DEFAULT_SCORER_CPP).map_err(|e| e.to_string())?;
+            }
+            p
+        }
+    };
+    build(problem, &src, Role::Scorer, cfg)
+}
+
 fn quote(s: &str) -> String {
     format!("\"{s}\"")
 }
@@ -105,12 +120,16 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
         let mut cmd = Command::new(&runner.argv[0]);
         cmd.current_dir(&problem.dir);
         cmd.arg(format!("--solution={}", solution.argv.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")));
-        if let Some(c) = &checker {
-            let role = if problem.is_interactive() { Role::Communicator } else { Role::Scorer };
-            let prog = build(problem, c, role, cfg)?;
-            let flag = if problem.is_interactive() { "--communicator" } else { "--scorer" };
-            cmd.arg(format!("{flag}={}", quote(&prog.argv[0])));
+        if problem.is_interactive() {
+            if let Some(c) = &checker {
+                let prog = build(problem, c, Role::Communicator, cfg)?;
+                cmd.arg(format!("--communicator={}", quote(&prog.argv[0])));
+            }
+        } else {
+            let prog = scorer_program(problem, cfg)?;
+            cmd.arg(format!("--scorer={}", quote(&prog.argv[0])));
         }
+        raise_stack_limit(&mut cmd);
         let status = cmd.status().map_err(|e| format!("running tcframe runner: {e}"))?;
         if !status.success() {
             #[cfg(unix)]
@@ -133,10 +152,7 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
 /// samples/sample_i.{in,out} must exist and match the model solution, judged by the scorer.
 fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
     let model = build(problem, &problem.model_solution()?, Role::Solution, cfg)?;
-    let scorer = match problem.scorer() {
-        Some(s) => Some(build(problem, &s, Role::Scorer, cfg)?),
-        None => None,
-    };
+    let scorer = Some(scorer_program(problem, cfg)?);
     let work = problem.work_dir()?;
     for i in 1..=problem.config.sample_cases {
         let input = problem.dir.join(format!("samples/sample_{i}.in"));
@@ -169,6 +185,27 @@ fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// tcframe runs the model solution under the inherited stack limit (often 8MB);
+/// judges allow far more, so deep recursion must not crash generation.
+#[cfg(unix)]
+fn raise_stack_limit(cmd: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    unsafe {
+        cmd.pre_exec(|| {
+            let mut lim: libc::rlimit = std::mem::zeroed();
+            if libc::getrlimit(libc::RLIMIT_STACK, &mut lim) == 0 {
+                lim.rlim_cur = lim.rlim_max;
+                libc::setrlimit(libc::RLIMIT_STACK, &lim);
+            }
+            Ok(())
+        });
+    }
+}
+
+/// On Windows the stack size is linked into the solution (see compile::stack_flags).
+#[cfg(windows)]
+fn raise_stack_limit(_cmd: &mut Command) {}
 
 /// Solutions print CRLF on Windows; test data must be LF everywhere.
 fn normalize_line_endings(tc: &Path) -> Result<(), String> {

@@ -70,8 +70,8 @@ impl<'a> Judge<'a> {
         if problem.is_interactive() {
             let c = problem.communicator().ok_or("interactive problem without communicator.cpp")?;
             communicator = Some(gen::build(problem, &c, Role::Communicator, cfg)?);
-        } else if let Some(s) = problem.scorer() {
-            scorer = Some(gen::build(problem, &s, Role::Scorer, cfg)?);
+        } else {
+            scorer = Some(gen::scorer_program(problem, cfg)?);
         }
         Ok(Judge { problem, cfg, tests, scorer, communicator })
     }

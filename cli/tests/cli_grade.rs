@@ -149,3 +149,15 @@ fn old_outputs_are_cleared_before_grading() {
     mietc(&dir).arg("grade-alt").assert().success();
     assert!(!stale.exists());
 }
+
+#[test]
+fn grade_alt_without_scorer() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_file(dir.join("scorer.cpp")).unwrap();
+    fs::remove_dir_all(dir.join("solutions/tle")).unwrap();
+    fs::remove_file(dir.join("solutions/alt_tle.cpp")).unwrap();
+    fs::remove_file(dir.join("solutions/tle-quadratic.cpp")).unwrap();
+    let o = mietc(&dir).arg("grade-alt").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    assert!(row(&stdout(&o), "wa/off_by_one.cpp").contains(" ok"));
+}

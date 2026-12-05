@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <istream>
 #include <string>
 
@@ -24,6 +25,38 @@ public:
     explicit DiffScorer(OperatingSystem* os)
             : os_(os) {}
 
+#ifdef _WIN32
+    // No diff/head/dev-null on Windows: compare in-process, ignoring '\r'.
+    ScoringResult score(const string&, const string& outputFilename, const string& evaluationFilename) {
+        string expected = readWithoutCarriageReturns(outputFilename);
+        string received = readWithoutCarriageReturns(evaluationFilename);
+
+        TestCaseVerdict verdict = TestCaseVerdict(Verdict::ac());
+        string diff;
+        if (expected != received) {
+            verdict = TestCaseVerdict(Verdict::wa());
+            diff = "Diff:\n(expected) " + firstLine(expected) + "\n(received) " + firstLine(received) + "\n";
+        }
+        auto executionResult = ExecutionResultBuilder()
+                .setExitCode(0)
+                .setStandardError(diff)
+                .build();
+        return {verdict, executionResult};
+    }
+
+private:
+    string readWithoutCarriageReturns(const string& filename) {
+        istream* in = os_->openForReading(filename);
+        string text = StringUtils::streamToString(in);
+        os_->closeOpenedStream(in);
+        text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+        return text;
+    }
+
+    static string firstLine(const string& text) {
+        return text.substr(0, text.find('\n'));
+    }
+#else
     ScoringResult score(const string&, const string& outputFilename, const string& evaluationFilename) {
         string scoringCommand = string()
                 + "diff --brief " + outputFilename + " " + evaluationFilename + " > /dev/null"
@@ -60,6 +93,7 @@ public:
 
         return {verdict, newExecutionResult};
     }
+#endif
 };
 
 }
