@@ -136,7 +136,6 @@ fn run(cli: Cli) -> Result<u8, String> {
             gen::ensure_generated(&ctx.problem, &ctx.cfg, false)?;
             Ok(0)
         }
-        _ => Err("not implemented yet".into()),
     }
 }
 

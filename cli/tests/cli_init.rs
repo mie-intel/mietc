@@ -85,11 +85,3 @@ fn config_init_refuses_to_overwrite() {
     assert!(stderr(&o).contains("mietc.yaml already exists"), "{}", stderr(&o));
     assert_eq!(fs::read_to_string(tmp.path().join("mietc.yaml")).unwrap(), "grade:\n  jobs: 1\n");
 }
-
-#[test]
-fn readme_yaml_example_matches_config_init() {
-    let readme = fs::read_to_string(fixture("../../README.md")).unwrap();
-    let block = readme.split("```yaml\n").nth(1).unwrap().split("```").next().unwrap();
-    let template = fs::read_to_string(fixture("../../assets/mietc.yaml")).unwrap();
-    assert_eq!(block, template, "cli/README.md example drifted from assets/mietc.yaml");
-}

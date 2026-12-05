@@ -18,6 +18,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test mietc
         run: cargo test --manifest-path cli/Cargo.toml
+        env:
+          RUSTFLAGS: -D warnings
       - name: tcframe Windows smoke test
         if: runner.os == 'Windows'
         shell: bash

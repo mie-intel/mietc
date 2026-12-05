@@ -13,23 +13,17 @@ pub struct SolutionEntry {
     pub verdict: String,
 }
 
+/// The fields of config.json mietc uses; other keys are ignored here
+/// (`mietc sync` edits the raw JSON and keeps them).
 #[derive(Debug, Clone, Deserialize)]
 pub struct ProblemConfig {
-    #[serde(default)]
-    pub code: String,
-    #[serde(default)]
-    pub title: String,
     pub memory_limit_mb: u64,
     pub time_limit_ms: u64,
     #[serde(default)]
     pub sample_cases: u32,
     #[serde(default)]
     pub solutions: Vec<SolutionEntry>,
-    #[serde(default)]
-    pub executable_name: String,
     pub interactive: Option<bool>,
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A source file under solutions/.
@@ -38,13 +32,11 @@ pub struct SolutionFile {
     /// Path relative to solutions/, with '/' separators (as written in config.json).
     pub rel: String,
     pub path: PathBuf,
-    pub lang: Language,
 }
 
 #[derive(Debug, Clone)]
 pub struct Problem {
     pub dir: PathBuf,
-    pub slug: String,
     pub config: ProblemConfig,
 }
 
@@ -60,8 +52,7 @@ impl Problem {
         }
         let text = fs::read_to_string(&config_path).map_err(|e| format!("{}: {e}", config_path.display()))?;
         let config = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", config_path.display()))?;
-        let slug = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
-        Ok(Problem { dir, slug, config })
+        Ok(Problem { dir, config })
     }
 
     pub fn is_interactive(&self) -> bool {
@@ -114,8 +105,8 @@ fn collect(dir: &Path, prefix: &str, out: &mut Vec<SolutionFile>) {
         let path = e.path();
         if path.is_dir() {
             collect(&path, &format!("{rel}/"), out);
-        } else if let Some(lang) = Language::from_path(&path) {
-            out.push(SolutionFile { rel, path, lang });
+        } else if Language::from_path(&path).is_some() {
+            out.push(SolutionFile { rel, path });
         }
     }
 }
@@ -148,7 +139,7 @@ mod tests {
     #[test]
     fn open_fixture() {
         let p = Problem::open(&fixture()).unwrap();
-        assert_eq!(p.slug, "aplusb");
+        assert_eq!(p.dir.file_name().unwrap(), "aplusb");
         assert_eq!(p.config.time_limit_ms, 1000);
         assert_eq!(p.config.memory_limit_mb, 256);
         assert_eq!(p.config.solutions[0].filename, "alt_tle.cpp");
@@ -176,13 +167,12 @@ mod tests {
     }
 
     #[test]
-    fn unknown_keys_kept() {
+    fn unknown_keys_are_accepted() {
         let (_t, dir) = copy_fixture();
         let text = fs::read_to_string(dir.join("config.json")).unwrap().replacen('{', "{\n  \"foo\": 1,", 1);
         fs::write(dir.join("config.json"), text).unwrap();
         let p = Problem::open(&dir).unwrap();
-        assert_eq!(p.config.extra.get("foo"), Some(&serde_json::json!(1)));
-        assert_eq!(p.config.extra.get("executable_name"), None, "known keys are typed fields");
+        assert_eq!(p.config.time_limit_ms, 1000);
     }
 
     #[test]

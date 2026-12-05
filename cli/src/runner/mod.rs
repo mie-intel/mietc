@@ -33,12 +33,16 @@ pub struct RunRequest {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Exit {
     Code(i32),
+    /// Unix only: Windows has no signals.
+    #[cfg_attr(windows, allow(dead_code))]
     Signal(i32),
 }
 
 #[derive(Debug, Clone)]
 pub struct RunResult {
     pub cpu_ms: u64,
+    /// Not shown anywhere yet; tests use it to check programs are stopped in time.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub wall_ms: u64,
     pub peak_mem_kb: u64,
     pub exit: Exit,
