@@ -2,6 +2,7 @@ mod config;
 mod lang;
 mod output;
 mod problem;
+mod verdict;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
