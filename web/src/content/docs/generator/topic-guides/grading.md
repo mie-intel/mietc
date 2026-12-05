@@ -12,13 +12,13 @@ TCFrame allows you to "grade" solutions locally, on your machine.
 
 Before grading a solution, you must have already generated the test cases:
 
-```
+```bash
 ./runner
 ```
 
 Then, to grade a solution, run:
 
-```
+```bash
 ./runner grade [--solution=<solution-command>]
 ```
 
@@ -26,7 +26,7 @@ where `<solution-command>` is the command for executing the solution. If it is o
 
 For example, suppose you have written a problem package for a problem. Your friend also has written an alternate solution to the problem, and he wants to check whether his solution agrees with yours. Let's assume that his solution file is `solution_alt.cpp`. Compile it into `solution_alt`, place it in the problem package, and then run
 
-```
+```bash
 ./runner grade --solution=./solution_alt
 ```
 
@@ -64,7 +64,7 @@ For now, the above time and memory limit information is only useful for local gr
 
 You can also set the time and memory limits inline during local grading, using the `--time-limit` and `--memory-limit` options:
 
-```
+```bash
 ./runner grade --time-limit=2 --memory-limit=256
 ```
 
@@ -78,7 +78,7 @@ If [helper programs](/generator/api/helpers/) are present, they must be compiled
 
 The scorer must be compiled and the execution command should be passed to the runner program as the `--scorer` option. For example:
 
-```
+```bash
 ./runner grade --solution=./solution_alt --scorer=./my_custom_scorer
 ```
 
@@ -88,7 +88,7 @@ The default scorer command is `./scorer` if not specified.
 
 The communicator must be compiled and the execution command should be passed to the runner program as the `--communicator` option. For example:
 
-```
+```bash
 ./runner grade --solution=./solution_alt --communicator=./my_communicator
 ```
 
@@ -116,7 +116,7 @@ The overall verdict is the worst verdict out of all test cases.
 
 Here is a sample output of a local grading for problems without subtasks.
 
-```
+```text
 Local grading with solution command: './solution_alt'...
 
 [ SAMPLE TEST CASES ]
@@ -137,7 +137,7 @@ Local grading with solution command: './solution_alt'...
 
 and here is for problems with subtasks.
 
-```
+```text
 Local grading with solution command: './solution_alt'...
 
 [ SAMPLE TEST CASES ]
@@ -188,7 +188,7 @@ You can pass an additional `--brief` argument to make the output concise. This i
 
 The first line of the output contains the overall the verdict in the following format:
 
-```
+```text
 <code> <points>
 ```
 
@@ -206,13 +206,13 @@ If the problem has subtasks, the subtask verdicts will be output in the followin
 
 The sample outputs from the previous sections would become the following using `--brief` argument:
 
-```
+```text
 WA 71
 ```
 
 and
 
-```
+```text
 RTE 40
 AC 40
 WA 0

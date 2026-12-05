@@ -8,7 +8,7 @@ sidebar:
 mietc works on one problem folder at a time. This is the default layout, and
 `mietc init` creates it for you:
 
-```
+```text
 <slug>/
   config.json       limits, sample count, expected verdicts
   spec.cpp          the generator

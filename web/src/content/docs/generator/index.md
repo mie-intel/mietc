@@ -83,7 +83,7 @@ Example high-level usage:
 1. Run the generator. Actual test cases (`.in` and `.out` files) will be generated. Profit!
 
 1. If you ever specified an invalid test case, such as `CASE(A = 0, B = 1)`, you will get a nice error message:
-    ```
+    ```text
     sum_4: FAILED
         Description: A = 0, B = 1
         Reasons:

@@ -39,7 +39,7 @@ If the scorer needs test case output files (i.e. the `NoOutput()` option is not 
 
 In this case, you will need to compile the scorer program prior to running `./runner` to generate the test cases. If the compiled scorer executable is not `./scorer`, you need to pass the command to `./runner` via the `--scorer` option, e.g.
 
-```
+```bash
 ./runner --scorer=./my_custom_scorer
 ```
 

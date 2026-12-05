@@ -14,7 +14,7 @@ A runner is the compiled version of a spec file, and is capable of two things:
 
 ## Test case generation
 
-```
+```bash
 ./runner [options]
 ```
 
@@ -38,7 +38,7 @@ A runner is the compiled version of a spec file, and is capable of two things:
 
 ## Local grading
 
-```
+```bash
 ./runner grade [options]
 ```
 

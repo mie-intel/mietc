@@ -31,11 +31,11 @@ because their first argument is the target or the solution file.
 
 ## Reading `grade-alt`
 
-```
-solution                 expected  got             max time  max mem  status
-solution.cpp             AC        AC              0.09s     22MB     ok
-ac/owmicron.cpp          AC        AC              0.36s     100MB    ok
-tle/vector-overflow.cpp  TLE       WA on tc_1_7    0.12s     12MB     MISMATCH
+```text
+solution          expected  got           max time  max mem  status
+solution.cpp      AC        AC            0.09s     22MB     ok
+ac/naive.cpp      AC        AC            0.36s     100MB    ok
+tle/overflow.cpp  TLE       WA on tc_1_7  0.12s     12MB     MISMATCH
 time limit 1.0s · slowest AC 0.36s (2.8x headroom)
 ```
 

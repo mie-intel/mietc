@@ -8,7 +8,7 @@ description: Install mietc and prepare your first problem.
 On Debian or Ubuntu, download `mietc_<version>_amd64.deb` from the
 [latest release](https://github.com/mie-intel/mietc/releases) and run:
 
-```sh
+```bash
 sudo apt install ./mietc_<version>_amd64.deb
 ```
 
@@ -25,7 +25,7 @@ the `mietc` binary.
 
 ## Your first problem
 
-```sh
+```bash
 mietc init my-problem
 cd my-problem
 ```
@@ -38,7 +38,7 @@ depending on the verdict they should get.
 
 Then:
 
-```sh
+```bash
 mietc gen        # build the generator, write tc/, check the samples
 mietc verify     # run verifier.py on every input
 mietc grade-alt  # grade every solution against its expected verdict
@@ -53,7 +53,7 @@ rest.
 Compiler flags and other settings live in `mietc.yaml`. Create one next to
 your problem folders so they all use it:
 
-```sh
+```bash
 mietc config --init
 ```
 

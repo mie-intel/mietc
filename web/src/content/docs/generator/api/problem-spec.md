@@ -120,7 +120,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 Hello, world!
 ```
 </td>
@@ -179,7 +179,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 Hello, world!
 Happy new year.
 lorem
@@ -243,7 +243,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 2
 1 2 3 100 200 300 400
 2 7 8
@@ -307,7 +307,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 1
 2
 100 200
@@ -337,7 +337,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 UPDATE 3 5
 QUERY 7
 ```
@@ -390,7 +390,7 @@ void InputFormat() {
 </td>
 <td>
 
-```
+```text
 ab
 cd
 1 2 3

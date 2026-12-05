@@ -85,7 +85,7 @@ You must have **g++** at least version 4.8 to compile a spec file.
 
 A spec file is compiled into a runner program using the following TCFrame command:
 
-```
+```bash
 tcframe build
 ```
 
@@ -93,7 +93,7 @@ The above command will compile `spec.cpp` into an executable `runner` program in
 
 It is also possible to specify additional compilation flags, by setting the `$TCFRAME_CXX_FLAGS` environment variable. For example:
 
-```
+```bash
 export TCFRAME_CXX_FLAGS="-Wall -O2"
 ```
 
@@ -101,7 +101,7 @@ export TCFRAME_CXX_FLAGS="-Wall -O2"
 
 A runner program is an ordinary executable program. By executing the runner program, the test cases will be generated. By default, the produced test cases will be output to `tc` directory inside problem package directory.
 
-```
+```bash
 ./runner
 ```
 

@@ -12,7 +12,7 @@ changes. Unknown keys are an error, to catch typos.
 
 Create the shared file next to your problem folders:
 
-```sh
+```bash
 mietc config --init
 ```
 

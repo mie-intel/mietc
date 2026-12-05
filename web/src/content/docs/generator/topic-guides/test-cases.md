@@ -100,14 +100,14 @@ For example, this sample test case:
 
 Input:
 
-```
+```text
 3 4
 1 2 3
 ```
 
 Output:
 
-```
+```text
 2
 100
 200
