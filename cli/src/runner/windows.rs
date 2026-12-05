@@ -6,11 +6,13 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
+use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation,
     JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
     TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOB_OBJECT_LIMIT_PROCESS_TIME,
+    JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+    JOB_OBJECT_LIMIT_PROCESS_TIME,
 };
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
@@ -37,13 +39,19 @@ fn check(ok: i32) -> io::Result<()> {
 }
 
 pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
+    // No "has stopped working" dialog for crashing solutions (children inherit
+    // the error mode); otherwise a crash waits for the wall limit and looks like TLE.
+    unsafe { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX) };
     let job = Job(unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) });
     if job.0.is_null() {
         return Err(io::Error::last_os_error());
     }
     let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
     limits.BasicLimitInformation.LimitFlags =
-        JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_PROCESS_TIME | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        JOB_OBJECT_LIMIT_PROCESS_MEMORY
+            | JOB_OBJECT_LIMIT_PROCESS_TIME
+            | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
     // 100ns units. Same headroom policy as Unix: MLE is judged on peak usage.
     limits.BasicLimitInformation.PerProcessUserTimeLimit = ((req.time_limit_ms.div_ceil(1000) + 1) * 10_000_000) as i64;
     limits.ProcessMemoryLimit = ((2 * req.memory_limit_mb + 64) * 1024 * 1024) as usize;
