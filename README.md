@@ -46,8 +46,8 @@ mietc also scans the code before compiling it and complains about things that
 compile on your machine but not on the judge, like `#include <Vector>`,
 `conio.h` or a plain `long` that is only 32 bits on Windows.
 
-Installation, the full command list, the problem folder format and the
-`mietc.yaml` settings are documented in [cli/README.md](cli/README.md).
+Installation, every command, the problem folder format and the `mietc.yaml`
+settings are documented at https://mietc.mieintel.dev.
 
 ## Repository layout
 
@@ -56,48 +56,13 @@ Installation, the full command list, the problem folder format and the
 | [`cli/`](cli/)       | The `mietc` command-line tool (Rust).                                           |
 | [`cpp/`](cpp/)       | The C++ generator library: spec API, test data generation, Windows support.     |
 | [`python/`](python/) | The same generator API in Python.                                               |
-| [`web/`](web/)       | Documentation website for the generator API.                                    |
+| [`web/`](web/)       | The documentation website (Astro Starlight).                                    |
 
 ## Writing a generator
 
-A generator is a C++ spec that declares the input/output format, the
-constraints and the test cases. The headers keep the `tcframe` name so that
-generators written for tcframe still compile:
-
-```cpp
-#include <tcframe/spec.hpp>
-using namespace tcframe;
-
-class ProblemSpec : public BaseProblemSpec {
-protected:
-    int A, B, sum;
-
-    void InputFormat()  { LINE(A, B); }
-    void OutputFormat() { LINE(sum); }
-    void GradingConfig() { TimeLimit(1); MemoryLimit(64); }
-    void Constraints() {
-        CONS(1 <= A && A <= 1000);
-        CONS(1 <= B && B <= 1000);
-    }
-};
-
-class TestSpec : public BaseTestSpec<ProblemSpec> {
-protected:
-    void SampleTestCase1() {
-        Input({"2 8"});
-        Output({"10"});
-    }
-    void TestCases() {
-        CASE(A = 1, B = 1);
-        CASE(A = rnd.nextInt(1, 1000), B = rnd.nextInt(1, 1000));
-    }
-};
-```
-
-If a case breaks a constraint, say `CASE(A = 0, B = 1)`, generation fails and
-tells you which constraint. The library also handles interactive problems,
-subtasks and multiple test cases per file. The API reference is at
-https://tcframe.toki.id.
+A generator is a C++ spec that declares the input format, the constraints and
+the test cases. It uses the tcframe API, so generators written for tcframe
+work unchanged. See https://mietc.mieintel.dev/generator/.
 
 ## Credits
 
