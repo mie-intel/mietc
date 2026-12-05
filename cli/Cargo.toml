@@ -1,0 +1,18 @@
+[package]
+name = "mietc"
+version = "0.1.0"
+edition = "2021"
+description = "Problem preparation CLI for tcframe/DOMjudge problem folders"
+license = "MIT"
+
+[[bin]]
+name = "mietc"
+path = "src/main.rs"
+
+[dependencies]
+anstream = "0.6"
+anstyle = "1"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+assert_cmd = "2"
