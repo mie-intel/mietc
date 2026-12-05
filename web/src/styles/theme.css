@@ -128,30 +128,6 @@ body::before {
 	}
 }
 
-/* Cross-page fade in browsers that support view transitions. */
-@view-transition {
-	navigation: auto;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation-duration: 220ms;
-}
-
-/* Page content settles in on load. */
-.main-pane .sl-container {
-	animation: settle 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-@keyframes settle {
-	from {
-		opacity: 0;
-		transform: translateY(8px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
 ::selection {
 	background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
 }
@@ -205,7 +181,6 @@ nav.sidebar a[aria-current='page']:hover {
 	color: var(--sl-color-accent-high);
 	font-weight: 600;
 	border-radius: 0.4rem;
-	box-shadow: inset 2px 0 0 var(--sl-color-accent);
 }
 :root[data-theme='light'] nav.sidebar a[aria-current='page'] {
 	color: var(--sl-color-accent);
@@ -384,8 +359,7 @@ h1#_top,
 }
 
 @media (prefers-reduced-motion: reduce) {
-	body::before,
-	.main-pane .sl-container {
+	body::before {
 		animation: none;
 	}
 	*,
@@ -397,7 +371,11 @@ h1#_top,
 	}
 }
 
-/* The home page has its own entrance. */
-[data-has-hero] .main-pane .sl-container {
-	animation: none;
+/* Theme switcher: no focus ring on click; keyboard focus just brightens it. */
+starlight-theme-select select:focus {
+	outline: none;
+	box-shadow: none;
+}
+starlight-theme-select select:focus-visible {
+	color: var(--sl-color-white);
 }

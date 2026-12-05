@@ -1,6 +1,6 @@
 ---
-// Replaces Starlight's hero (only the home page has one): copy on the left,
-// a real `mietc grade-alt` run on the right.
+// Replaces Starlight's hero (only the home page has one): name, tagline and
+// buttons, then a `mietc grade-alt` run that plays out line by line.
 import { LinkButton } from '@astrojs/starlight/components';
 const PAGE_TITLE_ID = '_top'; // Starlight's page title id
 
@@ -22,8 +22,12 @@ const tone = (v: string) => (v.startsWith('AC') ? 'v-ac' : v.startsWith('WA') ? 
 
 <div class="mie-hero">
 	<div class="copy">
-		<p class="eyebrow">Problem preparation for DOMjudge</p>
-		<h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
+		<h1 id={PAGE_TITLE_ID} data-page-title>
+			<svg class="logo" viewBox="0 0 128 128" aria-hidden="true">
+				<g class="spin"><path class="star" fill-rule="evenodd" d="M81 36 64 0 47 36l-1 2-9-10a6 6 0 0 0-9 9l10 10h-2L0 64l36 17h2L28 91a6 6 0 1 0 9 9l9-10 1 2 17 36 17-36v-2l9 10a6 6 0 1 0 9-9l-9-9 2-1 36-17-36-17-2-1 9-9a6 6 0 1 0-9-9l-9 10v-2Zm-17 2-2 5c-4 8-11 15-19 19l-5 2 5 2c8 4 15 11 19 19l2 5 2-5c4-8 11-15 19-19l5-2-5-2c-8-4-15-11-19-19l-2-5Z" clip-rule="evenodd"/><path class="sparks" d="M118 19a6 6 0 0 0-9-9l-3 3a6 6 0 1 0 9 9l3-3Zm-96 4c-2 2-6 2-9 0l-3-3a6 6 0 1 1 9-9l3 3c3 2 3 6 0 9Zm0 82c-2-2-6-2-9 0l-3 3a6 6 0 1 0 9 9l3-3c3-2 3-6 0-9Zm96 4a6 6 0 0 1-9 9l-3-3a6 6 0 1 1 9-9l3 3Z"/></g>
+			</svg>
+			<span set:html={title} />
+		</h1>
 		{tagline && <p class="tagline" set:html={tagline} />}
 		{
 			actions.length > 0 && (
@@ -36,10 +40,7 @@ const tone = (v: string) => (v.startsWith('AC') ? 'v-ac' : v.startsWith('WA') ? 
 				</div>
 			)
 		}
-		<p class="install">
-			<span aria-hidden="true">$</span>
-			<code>sudo apt install ./mietc_&lt;version&gt;_amd64.deb</code>
-		</p>
+		<p class="fork">Forked from <a href="https://github.com/ia-toki/tcframe">tcframe</a> (<a href="https://ioinformatics.org/journal/v9_2015_57_73.pdf">IOI 2015 paper</a>), inspired by <a href="https://github.com/MikeMirzayanov/testlib">testlib</a>.</p>
 	</div>
 
 	<figure class="term" aria-label="Example output of mietc grade-alt">
@@ -56,99 +57,109 @@ const tone = (v: string) => (v.startsWith('AC') ? 'v-ac' : v.startsWith('WA') ? 
 <style>
 	.mie-hero {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 2.5rem;
-		padding-block: 2.5rem 1.5rem;
-		align-items: center;
+		justify-items: center;
+		gap: 3rem;
+		padding-block: clamp(3rem, 10vmin, 6rem) 1rem;
+		text-align: center;
 	}
-	@media (min-width: 64rem) {
-		.mie-hero {
-			grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
-			gap: 3rem;
-			padding-block: clamp(3rem, 9vmin, 6.5rem) clamp(2rem, 5vmin, 4rem);
-		}
-	}
-
 	.copy,
 	.term {
 		min-width: 0;
+		width: 100%;
 	}
 	.copy {
 		display: flex;
 		flex-direction: column;
-		gap: 1.25rem;
-		animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-	}
-
-	.eyebrow {
-		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		font-size: 0.6875rem;
-		font-weight: 700;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-		color: var(--sl-color-accent);
-		margin: 0;
-	}
-	.eyebrow::before {
-		content: '◈';
-		font-size: 0.6rem;
+		gap: 1rem;
+		animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 	}
 
 	h1 {
 		margin: 0;
-		font-size: clamp(2.5rem, 1.2rem + 3.8vw, 4rem);
+		font-size: clamp(3rem, 2rem + 4vw, 4.5rem);
 		font-weight: 800;
-		line-height: 0.98;
+		line-height: 1;
 		letter-spacing: -0.04em;
-		word-spacing: 0.04em;
 		color: var(--sl-color-white);
-		text-wrap: balance;
+	}
+
+	h1 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.22em;
+	}
+	.logo {
+		width: 0.82em;
+		height: 0.82em;
+		flex: none;
+		fill: var(--sl-color-accent);
+		filter: drop-shadow(0 0 18px color-mix(in srgb, var(--sl-color-accent) 35%, transparent));
+	}
+	.spin {
+		transform-box: view-box;
+		transform-origin: 64px 64px;
+		animation: turn 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+	}
+	.sparks {
+		animation: twinkle 3.5s ease-in-out infinite;
+	}
+	@keyframes turn {
+		0%,
+		60% {
+			transform: rotate(0);
+		}
+		85%,
+		100% {
+			transform: rotate(90deg);
+		}
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.35;
+		}
 	}
 
 	.tagline {
 		margin: 0;
-		max-width: 34rem;
-		font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
+		max-width: 36rem;
+		font-size: clamp(1rem, 0.92rem + 0.35vw, 1.1875rem);
 		line-height: 1.6;
 		color: var(--sl-color-gray-2);
-		text-wrap: pretty;
+		text-wrap: balance;
+	}
+
+	.fork {
+		margin: 0.25rem 0 0;
+		font-size: 0.875rem;
+		color: var(--sl-color-gray-3);
+	}
+	.fork a {
+		color: var(--sl-color-gray-2);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+		text-underline-offset: 0.2em;
+		transition: color 160ms ease, text-decoration-color 160ms ease;
+	}
+	.fork a:hover {
+		color: var(--sl-color-accent);
+		text-decoration-color: currentColor;
 	}
 
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		gap: 0.75rem 1.5rem;
-		align-items: center;
-		margin-top: 0.25rem;
-	}
-
-	.install {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.6rem;
-		width: fit-content;
-		max-width: 100%;
-		margin: 0.25rem 0 0;
-		padding: 0.45rem 0.8rem;
-		border: 1px dashed var(--sl-color-hairline-light);
-		border-radius: 0.5rem;
-		font-family: var(--__sl-font-mono);
-		font-size: 0.8125rem;
-		color: var(--sl-color-gray-3);
-		overflow-x: auto;
-	}
-	.install code {
-		background: none;
-		padding: 0;
-		color: var(--sl-color-gray-2);
-		white-space: nowrap;
+		margin-top: 0.5rem;
 	}
 
 	/* Terminal */
 	.term {
+		max-width: 44rem;
 		margin: 0;
+		text-align: start;
 		border-radius: 0.9rem;
 		background: var(--mie-term);
 		border: 1px solid color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
@@ -273,6 +284,8 @@ const tone = (v: string) => (v.startsWith('AC') ? 'v-ac' : v.startsWith('WA') ? 
 	@media (prefers-reduced-motion: reduce) {
 		.copy,
 		.term,
+		.spin,
+		.sparks,
 		.ln,
 		.row.bad,
 		.caret {

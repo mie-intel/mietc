@@ -13,7 +13,6 @@ export default defineConfig({
 			logo: { dark: './src/assets/logo-dark.svg', light: './src/assets/logo-light.svg' },
 			plugins: [starlightLinksValidator()],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mie-intel/mietc' }],
-			editLink: { baseUrl: 'https://github.com/mie-intel/mietc/edit/master/web/' },
 			lastUpdated: true,
 			customCss: [
 				'@fontsource-variable/plus-jakarta-sans',

@@ -1,76 +1,45 @@
 ---
-// Home page body below the hero: the four-command workflow, then what mietc
-// promises, laid out as a numbered ledger instead of a card grid.
-const steps = [
-	{ cmd: 'mietc init my-problem', what: 'Scaffold a problem folder: spec, model solution, verifier, and solutions/ac, wa, tle, rte.' },
-	{ cmd: 'mietc gen', what: 'Build the generator, write tc/, and check the samples against the model solution.' },
-	{ cmd: 'mietc verify', what: 'Run verifier.py on every input, so a bad test never reaches the judge.' },
-	{ cmd: 'mietc grade-alt', what: 'Grade every solution and exit 1 if any of them gets a verdict it should not.' },
-];
-
-const promises = [
+// Home page body below the hero: mietc's four principles.
+const principles = [
+	{ title: 'Native on Linux and Windows', body: 'It runs natively on both. You don’t need WSL or helper scripts.' },
+	{ title: 'One command', body: 'Everything goes through <code>mietc</code>: compile, generate, verify and grade.' },
 	{
-		title: 'Runs where you do',
-		body: 'Linux and Windows, natively. No WSL, no helper scripts, no shell profile to edit.',
+		title: 'One package',
+		body: 'Install a <code>.deb</code> or an <code>.exe</code>. No environment variables, no shell profile to edit, and mietc never downloads a compiler behind your back.',
 	},
-	{
-		title: 'One command, one package',
-		body: 'A .deb or an .exe. mietc compiles, generates, verifies and grades, and it never downloads a compiler behind your back.',
-	},
-	{
-		title: 'Catches surprises early',
-		body: 'Every solution is checked against the verdict it should get. Code that only compiles on your machine, like #include <Vector> or a 32-bit long, is flagged before the judge sees it.',
-	},
-	{
-		title: 'Still tcframe',
-		body: 'Generators use the tcframe API. A problem prepared with mietc still builds with plain tcframe.',
-	},
+	{ title: 'Still tcframe', body: 'A problem prepared with mietc still builds with plain tcframe.' },
 ];
 ---
 
-<section class="mie-section not-content" aria-labelledby="workflow">
-	<header data-reveal>
-		<p class="label">Workflow</p>
-		<h2 id="workflow">Four commands from empty folder to graded problem.</h2>
-	</header>
-	<ol class="steps">
+<section class="principles not-content" aria-labelledby="principles">
+	<h2 id="principles"><span>4</span> main principles</h2>
+	<ol class="grid" data-spotlight>
 		{
-			steps.map((s, i) => (
+			principles.map((p, i) => (
 				<li data-reveal style={`--i:${i}`}>
-					<span class="n">{String(i + 1).padStart(2, '0')}</span>
-					<code>{s.cmd}</code>
-					<p>{s.what}</p>
+					<span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+					<h3>{p.title}</h3>
+					<p set:html={p.body} />
 				</li>
 			))
 		}
 	</ol>
 </section>
 
-<section class="mie-section not-content" aria-labelledby="why">
-	<header data-reveal>
-		<p class="label">Why mietc</p>
-		<h2 id="why">Built for setters who prepare on their own laptop and judge on DOMjudge.</h2>
-	</header>
-	<dl class="ledger">
-		{
-			promises.map((p, i) => (
-				<div data-reveal style={`--i:${i}`}>
-					<dt>{p.title}</dt>
-					<dd>{p.body}</dd>
-				</div>
-			))
-		}
-	</dl>
-	<p class="next" data-reveal>
-		<a href="/getting-started/">Install mietc and prepare your first problem <span aria-hidden="true">→</span></a>
-	</p>
-</section>
-
 <script>
-	// Reveal sections as they scroll in. Content stays visible without JS,
-	// and with reduced motion nothing is hidden at all.
+	// Cursor spotlight over the grid, and a staggered reveal on scroll.
+	// Content stays visible without JS; reduced motion skips both.
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const grid = document.querySelector<HTMLElement>('[data-spotlight]');
+	if (grid && !reduce) {
+		grid.addEventListener('pointermove', (e) => {
+			const r = grid.getBoundingClientRect();
+			grid.style.setProperty('--mx', `${e.clientX - r.left}px`);
+			grid.style.setProperty('--my', `${e.clientY - r.top}px`);
+		});
+	}
 	const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
-	if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+	if (!reduce && 'IntersectionObserver' in window) {
 		document.documentElement.classList.add('mie-reveal');
 		const io = new IntersectionObserver(
 			(entries) => {
@@ -81,209 +50,128 @@ const promises = [
 					}
 				}
 			},
-			{ rootMargin: '0px 0px -12% 0px' },
+			{ rootMargin: '0px 0px -10% 0px' },
 		);
 		items.forEach((el) => io.observe(el));
 	}
 </script>
 
 <style>
-	:global(.mie-reveal) [data-reveal] {
-		opacity: 0;
-		transform: translateY(16px);
-		transition:
-			opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1),
-			transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-		transition-delay: calc(var(--i, 0) * 90ms);
-	}
-	:global(.mie-reveal) [data-reveal].is-in {
-		opacity: 1;
-		transform: none;
+	.principles {
+		max-width: 60rem;
+		margin: 3rem auto 0;
+		padding-block: 3.5rem 2rem;
 	}
 
-	.mie-section {
-		padding-block: 3.5rem 1rem;
-		border-top: 1px solid var(--sl-color-hairline);
+	h2 {
+		margin: 0 0 2.5rem;
+		text-align: center;
+		font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		color: var(--sl-color-white);
 	}
-	.mie-section + .mie-section {
-		margin-top: 2rem;
-	}
-
-	header {
-		display: grid;
-		gap: 0.75rem;
-		max-width: 40rem;
-		margin-bottom: 2.25rem;
-	}
-	.label {
-		margin: 0;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		font-size: 0.6875rem;
-		font-weight: 700;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
+	h2 span {
 		color: var(--sl-color-accent);
 	}
-	.label::before {
-		content: '◈';
-		font-size: 0.6rem;
-	}
-	h2 {
-		margin: 0;
-		font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2.25rem);
-		font-weight: 800;
-		line-height: 1.1;
-		letter-spacing: -0.03em;
-		word-spacing: 0.03em;
-		color: var(--sl-color-white);
-		text-wrap: balance;
-	}
 
-	/* Workflow: a horizontal pipeline on wide screens. */
-	.steps {
+	.grid {
+		--mx: -999px;
+		--my: -999px;
+		position: relative;
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0;
-		grid-template-columns: 1fr;
-		counter-reset: none;
-	}
-	@media (min-width: 56rem) {
-		.steps {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-	.steps li {
-		position: relative;
-		display: grid;
-		align-content: start;
-		gap: 0.75rem;
-		padding: 1.25rem 1.25rem 1.5rem 0;
-		border-top: 1px solid var(--sl-color-hairline-light);
-		margin: 0;
-	}
-	@media (min-width: 56rem) {
-		.steps li {
-			padding-inline-end: 1.75rem;
-		}
-		.steps li::after {
-			content: '';
-			position: absolute;
-			top: -4px;
-			left: 0;
-			width: 7px;
-			height: 7px;
-			border-radius: 50%;
-			background: var(--sl-color-accent);
-			box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 18%, transparent);
-			animation: dot 4.8s ease-in-out infinite;
-			animation-delay: calc(var(--i) * 1.2s);
-		}
-		@keyframes dot {
-			0%,
-			30%,
-			100% {
-				box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 18%, transparent);
-			}
-			12% {
-				box-shadow: 0 0 0 9px color-mix(in srgb, var(--sl-color-accent) 0%, transparent),
-					0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
-			}
-		}
-		@media (prefers-reduced-motion: reduce) {
-			.steps li::after {
-				animation: none;
-			}
-		}
-	}
-	.n {
-		font-family: var(--__sl-font-mono);
-		font-size: 0.75rem;
-		color: var(--sl-color-gray-4);
-		font-variant-numeric: tabular-nums;
-	}
-	.steps code {
-		justify-self: start;
-		font-family: var(--__sl-font-mono);
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--sl-color-white);
-		background: var(--sl-color-bg-inline-code);
+		grid-template-columns: minmax(0, 1fr);
 		border: 1px solid var(--sl-color-hairline-light);
-		border-radius: 0.4rem;
-		padding: 0.2rem 0.5rem;
-		white-space: nowrap;
-	}
-	.steps p {
-		margin: 0;
-		font-size: 0.9375rem;
-		line-height: 1.6;
-		color: var(--sl-color-gray-3);
-		text-wrap: pretty;
-	}
-
-	/* Promises: two-column ledger, title left, prose right. */
-	.ledger {
-		margin: 0;
-		display: grid;
-	}
-	.ledger > div {
-		display: grid;
-		gap: 0.4rem 2.5rem;
-		padding-block: 1.25rem;
-		border-top: 1px solid var(--sl-color-hairline-light);
+		border-radius: 1.25rem;
+		overflow: hidden;
+		background:
+			radial-gradient(
+				420px circle at var(--mx) var(--my),
+				color-mix(in srgb, var(--sl-color-accent) 11%, transparent),
+				transparent 70%
+			),
+			color-mix(in srgb, var(--sl-color-gray-6) 45%, transparent);
 	}
 	@media (min-width: 48rem) {
-		.ledger > div {
-			grid-template-columns: 15rem minmax(0, 1fr);
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
-	.ledger > div {
-		transition: border-color 200ms ease;
+
+	.grid li {
+		position: relative;
+		margin: 0;
+		padding: 2rem 2rem 2.25rem;
+		display: grid;
+		align-content: start;
+		gap: 0.6rem;
+		border-top: 1px solid var(--sl-color-hairline-light);
 	}
-	.ledger > div:hover dt {
+	.grid li:first-child {
+		border-top: 0;
+	}
+	@media (min-width: 48rem) {
+		.grid li:nth-child(2) {
+			border-top: 0;
+		}
+		.grid li:nth-child(odd) {
+			border-inline-end: 1px solid var(--sl-color-hairline-light);
+		}
+	}
+
+	.num {
+		font-size: clamp(3rem, 2.4rem + 2vw, 4.25rem);
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: -0.05em;
+		font-variant-numeric: tabular-nums;
+		color: transparent;
+		-webkit-text-stroke: 1.5px color-mix(in srgb, var(--sl-color-accent) 70%, transparent);
+		margin-bottom: 0.75rem;
+		transition: color 400ms ease, -webkit-text-stroke-color 400ms ease, transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+		transform-origin: left bottom;
+	}
+	.grid li:hover .num {
 		color: var(--sl-color-accent);
+		transform: translateY(-2px);
 	}
-	.ledger > div:hover {
-		border-top-color: color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-	}
-	.ledger dt {
-		transition: color 200ms ease;
+
+	h3 {
+		margin: 0;
+		font-size: 1.1875rem;
 		font-weight: 700;
-		font-size: 1.0625rem;
-		letter-spacing: -0.01em;
+		letter-spacing: -0.015em;
 		color: var(--sl-color-white);
 	}
-	.ledger dd {
+	.grid p {
 		margin: 0;
-		max-width: 38rem;
+		max-width: 26rem;
 		color: var(--sl-color-gray-2);
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
+	.grid p :global(code) {
+		font-family: var(--__sl-font-mono);
+		font-size: 0.85em;
+		padding: 0.1rem 0.35rem;
+		border-radius: 0.3rem;
+		background: var(--sl-color-bg-inline-code);
+		color: var(--sl-color-white);
+	}
 
-	.next {
-		margin: 2rem 0 0;
+	:global(.mie-reveal) [data-reveal] {
+		opacity: 0;
+		transform: translateY(14px);
+		transition:
+			opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1),
+			transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+		transition-delay: calc(var(--i, 0) * 110ms);
 	}
-	.next a {
-		font-weight: 600;
-		color: var(--sl-color-accent);
-		text-decoration: none;
-		border-bottom: 1px solid color-mix(in srgb, var(--sl-color-accent) 40%, transparent);
-		padding-bottom: 0.1rem;
-		transition: border-color 160ms ease;
-	}
-	.next a:hover {
-		border-bottom-color: currentColor;
-	}
-	.next a span {
-		display: inline-block;
-		transition: transform 160ms ease;
-	}
-	.next a:hover span {
-		transform: translateX(3px);
+	:global(.mie-reveal) [data-reveal].is-in {
+		opacity: 1;
+		transform: none;
 	}
 </style>
