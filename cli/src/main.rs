@@ -1,5 +1,7 @@
 mod config;
+mod lang;
 mod output;
+mod problem;
 
 use std::path::PathBuf;
 use std::process::ExitCode;

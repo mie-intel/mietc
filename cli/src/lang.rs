@@ -1,0 +1,34 @@
+use std::path::Path;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    Cpp,
+    C,
+    Python,
+}
+
+impl Language {
+    pub fn from_path(path: &Path) -> Option<Language> {
+        match path.extension()?.to_str()? {
+            "cpp" | "cc" => Some(Language::Cpp),
+            "c" => Some(Language::C),
+            "py" => Some(Language::Python),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn detects_languages() {
+        assert_eq!(Language::from_path(Path::new("a.cpp")), Some(Language::Cpp));
+        assert_eq!(Language::from_path(Path::new("a.cc")), Some(Language::Cpp));
+        assert_eq!(Language::from_path(Path::new("a.c")), Some(Language::C));
+        assert_eq!(Language::from_path(Path::new("a.py")), Some(Language::Python));
+        assert_eq!(Language::from_path(Path::new("notes.txt")), None);
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "code": "A",
+  "title": "A Plus B",
+  "memory_limit_mb": 256,
+  "time_limit_ms": 1000,
+  "sample_cases": 1,
+  "solutions": [
+    {
+      "filename": "alt_tle.cpp",
+      "verdict": "TIME_LIMIT_EXCEEDED"
+    }
+  ],
+  "executable_name": "aplusb"
+}
