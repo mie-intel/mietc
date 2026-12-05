@@ -6,6 +6,7 @@ mod gen;
 mod lang;
 mod output;
 mod problem;
+mod runner;
 mod toolchain;
 mod verdict;
 

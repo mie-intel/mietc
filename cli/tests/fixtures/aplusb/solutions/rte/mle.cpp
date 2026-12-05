@@ -1,4 +1,11 @@
 #include <cstdio>
-#include <cstring>
 #include <cstdlib>
-int main() { size_t n = 512u << 20; char* p = (char*)malloc(n); if (!p) return 1; memset(p, 1, n); long long a, b; scanf("%lld %lld", &a, &b); printf("%lld\n", a + b + p[n - 1] - 1); }
+int main() {
+    size_t n = 512u << 20;
+    volatile char* p = (volatile char*)malloc(n);
+    if (!p) return 1;
+    for (size_t i = 0; i < n; i += 4096) p[i] = 1;
+    long long a, b;
+    if (scanf("%lld %lld", &a, &b) != 2) return 1;
+    printf("%lld\n", a + b + p[n - 4096] - 1);
+}
