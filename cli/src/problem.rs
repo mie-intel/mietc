@@ -1,4 +1,4 @@
-//! A problem folder in the ref-icpc format: config.json, spec.cpp, solution, scorer, solutions/.
+//! A problem folder in mietc's default layout: config.json, spec.cpp, solution, scorer, solutions/.
 
 use std::fs;
 use std::path::{Path, PathBuf};

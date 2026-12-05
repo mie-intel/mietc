@@ -70,7 +70,13 @@ enum Command {
     /// Add solutions/ files to config.json and report conflicts
     Sync { #[arg(default_value = ".")] path: PathBuf },
     /// Print the resolved configuration and toolchain
-    Config { #[arg(default_value = ".")] path: PathBuf },
+    Config {
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Write a default mietc.yaml (with comments) into PATH instead
+        #[arg(long)]
+        init: bool,
+    },
     /// Check sources for code that compiles on one OS but not another
     Check { #[arg(default_value = ".")] path: PathBuf },
 }
@@ -119,7 +125,11 @@ fn run(cli: Cli) -> Result<u8, String> {
             let ctx = open(&path, cli.jobs)?;
             verify::verify(&ctx.problem, &ctx.cfg, &painter)
         }
-        Command::Config { path } => cmd_config(&path, cli.jobs),
+        Command::Config { path, init: true } => {
+            init::write_config(&path)?;
+            Ok(0)
+        }
+        Command::Config { path, init: false } => cmd_config(&path, cli.jobs),
         Command::Sync { path } => sync::sync(&problem::Problem::open(&path)?),
         Command::Gen { path } => {
             let ctx = open(&path, cli.jobs)?;

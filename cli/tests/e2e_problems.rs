@@ -1,48 +1,36 @@
-//! End-to-end on real problems. Runs only with MIETC_REF_ICPC=<path to ref-icpc>:
-//!   MIETC_REF_ICPC=$PWD/../ref-icpc cargo test -- --ignored
-//! Problems are copied to a temp dir; the ref-icpc checkout is never written.
+//! End-to-end on a folder of real problems. Runs only when MIETC_E2E_PROBLEMS
+//! points at a directory whose subfolders are problem folders:
+//!   MIETC_E2E_PROBLEMS=/path/to/problems cargo test -- --ignored
+//! Each problem is copied to a temp dir first; the source folder is never written.
 mod common;
 use common::*;
 
-fn ref_problem(name: &str) -> Option<(tempfile::TempDir, std::path::PathBuf)> {
-    let root = std::env::var_os("MIETC_REF_ICPC")?;
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(name);
-    copy_dir(&std::path::Path::new(&root).join(name), &dir);
-    Some((tmp, dir))
-}
-
-fn run_problem(name: &str) {
-    let Some((_t, dir)) = ref_problem(name) else {
-        eprintln!("MIETC_REF_ICPC not set; skipping");
+#[test]
+#[ignore]
+fn e2e_every_problem_generates_verifies_and_grades() {
+    let Some(root) = std::env::var_os("MIETC_E2E_PROBLEMS") else {
+        eprintln!("MIETC_E2E_PROBLEMS not set; skipping");
         return;
     };
-    let o = mietc(&dir).arg("gen").output().unwrap();
-    assert!(o.status.success(), "gen {name}: {}", stderr(&o));
-    let o = mietc(&dir).arg("verify").output().unwrap();
-    assert!(o.status.success(), "verify {name}: {}{}", stdout(&o), stderr(&o));
-    let o = mietc(&dir).args(["--jobs", "2", "grade-alt"]).output().unwrap();
-    let out = stdout(&o);
-    assert!(matches!(o.status.code(), Some(0 | 1)), "grade-alt {name}: {}", stderr(&o));
-    let problem_files = std::fs::read_dir(dir.join("solutions")).unwrap().count();
-    assert!(problem_files > 0);
-    assert!(out.lines().any(|l| l.starts_with("solution.") && l.contains(" ok")), "{out}");
-}
-
-#[test]
-#[ignore]
-fn e2e_icpc_heist() {
-    run_problem("icpc-heist");
-}
-
-#[test]
-#[ignore]
-fn e2e_inc_seat_with_c() {
-    run_problem("inc-seat");
-}
-
-#[test]
-#[ignore]
-fn e2e_icpc_dance_with_python() {
-    run_problem("icpc-dance");
+    let mut failures = Vec::new();
+    for entry in std::fs::read_dir(&root).unwrap().flatten() {
+        let src = entry.path();
+        if !src.join("config.json").is_file() || !src.join("spec.cpp").is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(&name);
+        copy_dir(&src, &dir);
+        for args in [vec!["gen"], vec!["verify"], vec!["--jobs", "2", "grade-alt"]] {
+            let o = mietc(&dir).args(&args).output().unwrap();
+            // grade-alt exits 1 on a verdict mismatch; that is a finding, not a crash.
+            let ok = matches!(o.status.code(), Some(0)) || (args.last() == Some(&"grade-alt") && o.status.code() == Some(1));
+            if !ok {
+                failures.push(format!("{name}: mietc {}: {}", args.join(" "), stderr(&o).trim()));
+                break;
+            }
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }

@@ -26,3 +26,14 @@ pub fn init(cwd: &Path, slug: &str) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// `mietc config --init`: write the default mietc.yaml into `dir`.
+pub fn write_config(dir: &Path) -> Result<(), String> {
+    let path = dir.join(config::FILE_NAME);
+    if path.exists() {
+        return Err(format!("{} already exists", path.display()));
+    }
+    fs::write(&path, assets::MIETC_YAML_TEMPLATE).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("created {}", path.display());
+    Ok(())
+}

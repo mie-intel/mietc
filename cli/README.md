@@ -8,19 +8,23 @@ the verdict you expected. It runs on Linux and Windows.
 ## Install
 
 On Debian or Ubuntu, download `mietc_<version>_amd64.deb` from the GitHub
-release and run `sudo apt install ./mietc_<version>_amd64.deb`. apt pulls in
-`g++`, `gcc` and `python3` as well.
+release and run `sudo apt install ./mietc_<version>_amd64.deb`.
 
 On Windows, download `mietc-x86_64-pc-windows-msvc.zip` and put `mietc.exe`
-somewhere on your PATH. You also need a MinGW-w64 `g++` (w64devkit works) and
-Python. Install those yourself; mietc won't download them.
+somewhere on your PATH.
+
+mietc doesn't install compilers. Install the ones your problems use: `g++`
+for C++ (MinGW-w64 on Windows; w64devkit works), `gcc` for C, and Python for
+`verifier.py` and Python solutions. tcframe generators are C++, so you need
+`g++` in any case.
 
 You don't need to set `TCFRAME_HOME` or any other variable. The tcframe
 headers are built into the mietc binary.
 
 ## A problem folder
 
-mietc works on one folder in the `ref-icpc` format:
+mietc works on one problem folder at a time. This is the default layout, and
+`mietc init` creates it for you:
 
 ```
 <slug>/
@@ -56,6 +60,7 @@ because their first argument is the target or the solution file.
 | `mietc grade-alt [--full]` | Grade the model and every file in `solutions/`; one table; exit code 1 if any solution's verdict differs from what is expected. `--full` runs every test and lists each one. |
 | `mietc sync` | Add `solutions/` files to `config.json` using their folder or name; report conflicts and missing files. |
 | `mietc check` | Portability check (see below). |
+| `mietc config --init` | Write a default `mietc.yaml`, with comments, into the current folder (or the folder given). |
 | `mietc config` | Show the resolved settings, tools, versions and where the tcframe headers are (point your editor's include path there). |
 
 Global options: `--color auto|always|never` (also honours `NO_COLOR`),
@@ -137,7 +142,51 @@ End a line with `// mietc: allow` to skip it.
 
 Optional. mietc uses the nearest `mietc.yaml` above the problem folder, then
 `<problem>/mietc.yaml`, then command-line flags; each key overrides the one
-before. Unknown keys are an error (to catch typos).
+before. Unknown keys are an error, to catch typos.
+
+Put one next to your problem folders so they all share it. `mietc config
+--init` writes this default file, which you can then edit:
+
+```yaml
+# mietc settings for every problem folder below this directory.
+# A problem folder can have its own mietc.yaml to override any key here.
+
+cpp:
+  compiler: g++
+  # solution.cpp and solutions/**: match your DOMjudge C++ language settings.
+  solution:
+    flags: [-std=gnu++20, -O2, -Wall, -pipe]
+  # scorer.cpp and communicator.cpp.
+  scorer:
+    flags: [-std=c++23, -O1, -Wall, -pedantic]
+  # spec.cpp (the tcframe generator); does not need to match the judge.
+  spec:
+    flags: [-std=c++20, -O2]
+
+c:
+  compiler: gcc
+  solution:
+    flags: [-std=gnu11, -O2, -Wall, -pipe, -lm]
+
+python:
+  command: python3       # Windows default: py
+  time_multiplier: 1     # Python solutions get time_limit_ms x this
+
+grade:
+  # jobs: 4              # solutions graded in parallel (default: half the CPUs, at most 4);
+                         # more jobs = noisier timings
+
+check:
+  warnings: true         # show portability warnings (e.g. plain `long`)
+```
+
+A per-problem file only needs the keys it changes, for example a problem
+whose judge gives Python twice the time:
+
+```yaml
+python:
+  time_multiplier: 2
+```
 
 | Key | Default | Meaning |
 |---|---|---|

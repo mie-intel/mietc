@@ -82,7 +82,7 @@ impl Default for ToolConfig {
                 time_multiplier: 1.0,
             },
             // More parallel runs than this distort timings enough to flip verdicts
-            // (measured on ref-icpc/icpc-heist: 8+ jobs turned ACs into TLEs).
+            // (measured on a real problem: 8+ jobs turned ACs into TLEs).
             grade: GradeCfg { jobs: (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) / 2).clamp(1, 4) },
             check: CheckCfg { warnings: true },
         }
