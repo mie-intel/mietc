@@ -3,6 +3,7 @@ mod check;
 mod compile;
 mod config;
 mod gen;
+mod grade;
 mod interactive;
 mod lang;
 mod output;
@@ -94,10 +95,18 @@ fn open(path: &std::path::Path, cli_jobs: Option<usize>) -> Result<Ctx, String> 
 }
 
 fn run(cli: Cli) -> Result<u8, String> {
-    let _painter = output::Painter::new(cli.color);
+    let painter = output::Painter::new(cli.color);
     match cli.command {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
+        Command::GradeAlt { path, full } => {
+            let ctx = open(&path, cli.jobs)?;
+            grade::grade_alt(&ctx.problem, &ctx.cfg, &painter, full)
+        }
+        Command::Grade { solution, path, full: _ } => {
+            let ctx = open(&path, cli.jobs)?;
+            grade::grade_one(&ctx.problem, &ctx.cfg, &painter, solution.as_deref())
+        }
         Command::Gen { path } => {
             let ctx = open(&path, cli.jobs)?;
             gen::ensure_generated(&ctx.problem, &ctx.cfg, false)?;

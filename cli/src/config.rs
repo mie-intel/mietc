@@ -81,7 +81,9 @@ impl Default for ToolConfig {
                 command: if cfg!(windows) { "py".into() } else { "python3".into() },
                 time_multiplier: 1.0,
             },
-            grade: GradeCfg { jobs: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) },
+            // More parallel runs than this distort timings enough to flip verdicts
+            // (measured on ref-icpc/icpc-heist: 8+ jobs turned ACs into TLEs).
+            grade: GradeCfg { jobs: (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) / 2).clamp(1, 4) },
             check: CheckCfg { warnings: true },
         }
     }
@@ -222,7 +224,7 @@ mod tests {
         assert_eq!(c.config.cpp.spec.flags, ["-std=c++20", "-O2"]);
         assert_eq!(c.config.c.solution.flags, ["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]);
         assert_eq!(c.config.python.time_multiplier, 1.0);
-        assert!(c.config.grade.jobs >= 1);
+        assert!((1..=4).contains(&c.config.grade.jobs), "{}", c.config.grade.jobs);
         assert!(c.config.check.warnings);
         assert!(c.sources.is_empty());
     }

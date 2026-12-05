@@ -64,9 +64,13 @@ pub fn run_with_stdio(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Resu
 pub fn classify(r: &RunResult, req: &RunRequest) -> Option<Verdict> {
     let limit_kb = req.memory_limit_mb * 1024;
     let crashed = r.exit != Exit::Code(0);
-    if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
+    // Memory first: a real judge stops the program at the memory limit, before
+    // it can run out of time; here it runs on with headroom.
+    if r.peak_mem_kb > limit_kb {
+        Some(Verdict::Mle)
+    } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
         Some(Verdict::Tle)
-    } else if r.peak_mem_kb > limit_kb || (crashed && r.peak_mem_kb * 10 >= limit_kb * 9) {
+    } else if crashed && r.peak_mem_kb * 10 >= limit_kb * 9 {
         Some(Verdict::Mle)
     } else if crashed {
         Some(Verdict::Rte)
@@ -155,6 +159,16 @@ mod tests {
         let q = req(t.path(), "alloc512", 2000, 256);
         let r = run(&q).unwrap();
         assert_eq!(classify(&r, &q), Some(Verdict::Mle), "{r:?}");
+    }
+
+    #[test]
+    fn memory_over_limit_wins_over_time() {
+        let q = RunRequest {
+            argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
+            time_limit_ms: 1000, memory_limit_mb: 256,
+        };
+        let r = RunResult { cpu_ms: 1500, wall_ms: 1600, peak_mem_kb: 300 * 1024, exit: Exit::Code(0), killed_by_wall: false };
+        assert_eq!(classify(&r, &q), Some(Verdict::Mle));
     }
 
     #[test]

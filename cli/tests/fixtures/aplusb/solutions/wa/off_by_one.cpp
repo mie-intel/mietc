@@ -1,2 +1,2 @@
 #include <cstdio>
-int main() { int a, b; scanf("%d %d", &a, &b); printf("%d\n", a + b); }
+int main() { long long a, b; if (scanf("%lld %lld", &a, &b) != 2) return 1; printf("%lld\n", a + b + (a > 100000)); }

@@ -47,6 +47,10 @@ impl Painter {
         self.paint(Style::new().fg_color(Some(AnsiColor::Green.into())), "ok")
     }
 
+    pub fn warn(&self, text: &str) -> String {
+        self.paint(Style::new().fg_color(Some(AnsiColor::Yellow.into())), text)
+    }
+
     pub fn status_mismatch(&self) -> String {
         self.paint(Style::new().bold().fg_color(Some(AnsiColor::Red.into())), "MISMATCH")
     }
