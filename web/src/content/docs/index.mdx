@@ -3,7 +3,8 @@ title: mietc
 description: mietc prepares ICPC-style problems for DOMjudge. It generates and verifies test data and grades every solution against the verdict you expect, natively on Linux and Windows.
 template: splash
 hero:
-  tagline: Prepare ICPC-style problems for DOMjudge. Generate the test data, check it, and grade every solution against the verdict you expect, on Linux or Windows.
+  title: Know every verdict before the judge does.
+  tagline: mietc builds your generator, writes and checks the test data, and grades each solution against the verdict it should get. One binary, native on Linux and Windows.
   actions:
     - text: Get started
       link: /getting-started/
@@ -14,31 +15,6 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import Landing from '../../components/Landing.astro';
 
-```
-$ mietc grade-alt
-solution                 expected  got             max time  max mem  status
-solution.cpp             AC        AC              0.09s     22MB     ok
-ac/owmicron.cpp          AC        AC              0.36s     100MB    ok
-tle/vector-overflow.cpp  TLE       WA on tc_1_7    0.12s     12MB     MISMATCH
-time limit 1.0s · slowest AC 0.36s (2.8x headroom)
-```
-
-<CardGrid>
-	<Card title="Runs where you do" icon="laptop">
-		Linux and Windows, natively. No WSL and no helper scripts.
-	</Card>
-	<Card title="One command" icon="seti:shell">
-		`mietc` compiles, generates, verifies and grades. One package to install,
-		nothing to add to your shell profile.
-	</Card>
-	<Card title="Catches surprises early" icon="warning">
-		Each solution is checked against the verdict it should get, and code that
-		only compiles on your machine is flagged before the judge sees it.
-	</Card>
-	<Card title="tcframe compatible" icon="puzzle">
-		Generators use the tcframe API. A problem prepared with mietc still builds
-		with plain tcframe.
-	</Card>
-</CardGrid>
+<Landing />

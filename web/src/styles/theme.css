@@ -1,0 +1,403 @@
+/*
+ * mietc docs theme, following mieintel.dev:
+ *   dark  = Catppuccin Mocha (crust page, mantle chrome, mauve accent)
+ *   light = warm paper (cream page, maroon accent)
+ * Fonts: Plus Jakarta Sans for text, JetBrains Mono for code.
+ */
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+
+:root {
+	--sl-font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Dark (default). Grays run light → dark, as Starlight expects. */
+	--sl-color-white: #cdd6f4; /* Text */
+	--sl-color-gray-1: #cdd6f4;
+	--sl-color-gray-2: #bac2de; /* Subtext1 */
+	--sl-color-gray-3: #9399b2; /* Overlay2 */
+	--sl-color-gray-4: #6c7086; /* Overlay0 */
+	--sl-color-gray-5: #313244; /* Surface0 */
+	--sl-color-gray-6: #1e1e2e; /* Base */
+	--sl-color-black: #11111b; /* Crust */
+
+	--sl-color-accent-low: #2a2140;
+	--sl-color-accent: #cba6f7; /* Mauve */
+	--sl-color-accent-high: #e4d3fb;
+
+	--sl-color-bg-nav: color-mix(in srgb, #181825 82%, transparent); /* Mantle */
+	--sl-color-bg-sidebar: #141420;
+	--sl-color-bg-inline-code: #232336;
+	--sl-color-hairline: #232336;
+	--sl-color-hairline-light: #2c2c40;
+
+	--mie-ink-accent: #f5c2e7; /* Pink: code in headings, small accents */
+	--mie-glow: color-mix(in srgb, #cba6f7 9%, transparent);
+	--mie-glow-2: color-mix(in srgb, #f5e0dc 4%, transparent);
+	--mie-grid: color-mix(in srgb, #cba6f7 3.2%, transparent);
+	--mie-ok: #a6e3a1;
+	--mie-bad: #f38ba8;
+	--mie-warn: #f9e2af;
+	--mie-term: #181825;
+
+	/* Type scale: headings sit closer to body size so code-y titles
+	   (`.nextInt(...)`) and one-word titles (Slug) stay balanced. */
+	--sl-text-h1: 2rem;
+	--sl-text-h2: 1.5rem;
+	--sl-text-h3: 1.1875rem;
+	--sl-text-h4: 1.0625rem;
+	--sl-text-h5: 1rem;
+	--sl-text-code: 0.8125rem;
+	--sl-line-height: 1.7;
+	--sl-line-height-headings: 1.25;
+	--sl-content-width: 46rem;
+}
+
+@media (min-width: 50em) {
+	:root {
+		--sl-text-h1: 2.5rem;
+		--sl-text-h2: 1.625rem;
+		--sl-text-h3: 1.25rem;
+		--sl-text-h4: 1.0625rem;
+	}
+}
+
+:root[data-theme='light'] {
+	--sl-color-white: #241512; /* ink */
+	--sl-color-gray-1: #2c1d18;
+	--sl-color-gray-2: #3f2e26;
+	--sl-color-gray-3: #6b5a4a;
+	--sl-color-gray-4: #a08f78;
+	--sl-color-gray-5: #ddd1bb;
+	--sl-color-gray-6: #ece3d1;
+	--sl-color-gray-7: #f2ebdd;
+	--sl-color-black: #f6f0e4; /* paper */
+
+	--sl-color-accent-low: #efd9d3;
+	--sl-color-accent: #8c2333; /* maroon */
+	--sl-color-accent-high: #6e1220;
+
+	--sl-color-bg-nav: color-mix(in srgb, #f2ebdd 85%, transparent);
+	--sl-color-bg-sidebar: #f3ecdf;
+	--sl-color-bg-inline-code: #ebe1cc;
+	--sl-color-hairline: #e3d8c3;
+	--sl-color-hairline-light: #e8decb;
+	--sl-color-hairline-shade: #e3d8c3;
+
+	--mie-ink-accent: #8c2333;
+	--mie-glow: color-mix(in srgb, #8c2333 6%, transparent);
+	--mie-glow-2: color-mix(in srgb, #dc6e00 4%, transparent);
+	--mie-grid: color-mix(in srgb, #8c2333 4%, transparent);
+	--mie-ok: #1d6b3f;
+	--mie-bad: #a6394a;
+	--mie-warn: #9a5518;
+	--mie-term: #efe7d6;
+}
+
+/* ── Page surface: faint 40px grid + two ambient glows ──────────────────── */
+
+body {
+	background-color: var(--sl-color-black);
+	background-image:
+		linear-gradient(var(--mie-grid) 1px, transparent 1px),
+		linear-gradient(90deg, var(--mie-grid) 1px, transparent 1px);
+	background-size: 40px 40px;
+	background-attachment: fixed;
+	-webkit-font-smoothing: antialiased;
+	font-feature-settings: 'ss01';
+}
+
+/* Ambient glows on their own layer so they can drift slowly. */
+body::before {
+	content: '';
+	position: fixed;
+	inset: -10%;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 50% 36% at 84% 12%, var(--mie-glow), transparent 62%),
+		radial-gradient(ellipse 40% 32% at 14% 88%, var(--mie-glow-2), transparent 55%);
+	animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+	from {
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+	to {
+		transform: translate3d(-3%, 4%, 0) scale(1.06);
+	}
+}
+
+/* Cross-page fade in browsers that support view transitions. */
+@view-transition {
+	navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 220ms;
+}
+
+/* Page content settles in on load. */
+.main-pane .sl-container {
+	animation: settle 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes settle {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+::selection {
+	background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+}
+
+/* ── Chrome ─────────────────────────────────────────────────────────────── */
+
+.header {
+	backdrop-filter: blur(12px) saturate(140%);
+	-webkit-backdrop-filter: blur(12px) saturate(140%);
+	border-bottom-color: color-mix(in srgb, var(--sl-color-accent) 18%, transparent) !important;
+}
+
+.site-title {
+	gap: 0.55rem;
+	font-weight: 800;
+	letter-spacing: -0.04em;
+	font-size: 1.375rem;
+	color: var(--sl-color-white);
+}
+.site-title img {
+	height: 1.5rem;
+	width: auto;
+	transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.site-title:hover img {
+	transform: rotate(45deg);
+}
+
+.sidebar-pane {
+	border-inline-end-color: var(--sl-color-hairline) !important;
+}
+
+/* Sidebar: group labels as small tracked caps, links calmer. */
+nav.sidebar .group-label .large {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-3);
+}
+nav.sidebar a {
+	font-size: 0.875rem;
+	transition: color 160ms ease, background-color 160ms ease;
+}
+nav.sidebar a:not([aria-current='page']):hover {
+	color: var(--sl-color-accent);
+}
+nav.sidebar a[aria-current='page'],
+nav.sidebar a[aria-current='page']:hover {
+	background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+	color: var(--sl-color-accent-high);
+	font-weight: 600;
+	border-radius: 0.4rem;
+	box-shadow: inset 2px 0 0 var(--sl-color-accent);
+}
+:root[data-theme='light'] nav.sidebar a[aria-current='page'] {
+	color: var(--sl-color-accent);
+}
+
+/* Right-hand table of contents. */
+starlight-toc h2 {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-3);
+}
+starlight-toc a {
+	font-size: 0.8125rem;
+}
+starlight-toc a code {
+	font-size: 0.75rem;
+	background: none;
+	padding: 0;
+}
+
+/* Search button. */
+site-search button[data-open-modal] {
+	border-radius: 0.6rem;
+	background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+	border-color: var(--sl-color-hairline-light);
+}
+
+/* ── Content typography ─────────────────────────────────────────────────── */
+
+h1#_top,
+.content-panel h1 {
+	font-weight: 800;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+
+.content-panel:first-of-type {
+	border-top: 0;
+}
+
+.sl-markdown-content :is(h2, h3, h4, h5) {
+	text-wrap: balance;
+}
+.sl-markdown-content h2 {
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+.sl-markdown-content h3 {
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+.sl-markdown-content h4,
+.sl-markdown-content h5 {
+	font-weight: 650;
+}
+
+/* Code in headings: same weight and optical size as the heading, no
+   chip background, accent ink. Monospace runs wide, so shrink it a bit. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) code:not(pre code) {
+	font-size: 0.86em;
+	font-weight: 600;
+	background: none;
+	padding: 0;
+	margin: 0;
+	color: var(--mie-ink-accent);
+	letter-spacing: -0.02em;
+	border: 0;
+}
+
+/* Anchor link icons: quieter. */
+.sl-anchor-link {
+	opacity: 0.45;
+	transition: opacity 160ms ease;
+}
+.sl-heading-wrapper:hover .sl-anchor-link {
+	opacity: 1;
+}
+
+.sl-markdown-content p,
+.sl-markdown-content li {
+	text-wrap: pretty;
+}
+
+.sl-markdown-content a:not(.not-content *) {
+	color: var(--sl-color-accent-high);
+	text-decoration-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: 1px;
+	transition: text-decoration-color 160ms ease;
+}
+:root[data-theme='light'] .sl-markdown-content a:not(.not-content *) {
+	color: var(--sl-color-accent);
+}
+.sl-markdown-content a:not(.not-content *):hover {
+	text-decoration-color: currentColor;
+}
+
+.sl-markdown-content code:not(pre code) {
+	border-radius: 0.3rem;
+	font-size: 0.85em;
+	border: 1px solid var(--sl-color-hairline-light);
+}
+
+.sl-markdown-content strong {
+	color: var(--sl-color-white);
+	font-weight: 650;
+}
+
+.sl-markdown-content table {
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content th {
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-3);
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+
+.sl-link-button {
+	border-radius: 0.6rem;
+	font-weight: 600;
+	transition: transform 160ms ease, box-shadow 200ms ease, background-color 160ms ease;
+}
+.sl-link-button:hover {
+	transform: translateY(-1px);
+}
+.sl-link-button:active {
+	transform: translateY(1px) scale(0.99);
+}
+.sl-link-button.primary {
+	color: #11111b;
+}
+:root[data-theme='light'] .sl-link-button.primary {
+	color: #fff;
+}
+.sl-link-button.primary:hover {
+	box-shadow: 0 0 32px color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+}
+
+/* ── Footer / pagination ────────────────────────────────────────────────── */
+
+.pagination-links a {
+	border-radius: 0.75rem;
+	border-color: var(--sl-color-hairline-light);
+	box-shadow: none;
+	transition: border-color 160ms ease, transform 160ms ease;
+}
+.pagination-links a:hover {
+	border-color: var(--sl-color-accent);
+	transform: translateY(-1px);
+}
+
+/* Code blocks: border warms to the accent on hover. */
+.expressive-code .frame {
+	transition: box-shadow 220ms ease;
+}
+.expressive-code .frame:hover {
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 40%, transparent);
+	border-radius: 0.7rem;
+}
+
+/* Inline links in prose: underline grows in from the left. */
+@supports (text-decoration-thickness: 1px) {
+	.sl-markdown-content a:not(.not-content *) {
+		transition: text-decoration-color 200ms ease, text-underline-offset 200ms ease;
+	}
+	.sl-markdown-content a:not(.not-content *):hover {
+		text-underline-offset: 0.28em;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body::before,
+	.main-pane .sl-container {
+		animation: none;
+	}
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
+/* The home page has its own entrance. */
+[data-has-hero] .main-pane .sl-container {
+	animation: none;
+}
