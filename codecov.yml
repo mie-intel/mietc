@@ -7,6 +7,6 @@ coverage:
         conditional: no
         method: no
   ignore:
-    - test/.*
+    - cpp/test/.*
     - usr/include/.*
 comment: false

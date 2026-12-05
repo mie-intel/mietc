@@ -173,7 +173,7 @@ No `ulimit`. MVP does not enforce time/memory limits. Works on Windows, Linux, m
 ## Package structure (monorepo)
 
 ```
-tcframe-python/              # sits alongside include/, src/, test/, web/
+python/                      # sits alongside cpp/, cli/, web/
   pyproject.toml
   tcframe/
     __init__.py              # exports: BaseProblemSpec, BaseTestSpec, tcframe, rnd,
