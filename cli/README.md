@@ -26,7 +26,9 @@ mietc works on one folder in the `ref-icpc` format:
   config.json      limits, sample count, expected verdicts
   spec.cpp         tcframe generator
   solution.cpp     model solution (.cpp, .c or .py)
-  scorer.cpp       output checker (tcframe scorer: prints AC or WA)
+  scorer.cpp       optional output checker (tcframe scorer: prints AC or WA);
+                   without it mietc uses a built-in one that compares
+                   whitespace-separated tokens
   communicator.cpp interactive problems only ("interactive": true)
   verifier.py      reads one input on stdin, crashes if it is invalid
   samples/         sample_1.in, sample_1.out, ...
@@ -97,8 +99,9 @@ A compile error satisfies nothing.
 - CPU time limit `time_limit_ms` (Python: times `python.time_multiplier`);
   a wall-clock limit of 2 × limit + 1 s catches programs that sleep.
 - Memory: MLE when peak memory goes over `memory_limit_mb`.
-- Output is judged by `scorer.cpp`, or by comparing whitespace-separated
-  tokens when there is no scorer.
+- Output is judged by `scorer.cpp`, or by mietc's built-in scorer
+  (whitespace-separated tokens must match) when there is none. The same
+  scorer checks the samples during `gen`.
 - A solution stops at its first failing test unless `--full`.
 - Timings get noisier with more parallel jobs; use `--jobs 1` for precise
   numbers.
