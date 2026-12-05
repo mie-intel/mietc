@@ -1,0 +1,110 @@
+//! Windows: a Job Object enforces CPU time and memory and reports usage.
+
+use std::io;
+use std::os::windows::io::AsRawHandle;
+use std::process::{Command, Stdio};
+use std::time::Instant;
+
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation,
+    JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
+    TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOB_OBJECT_LIMIT_PROCESS_TIME,
+};
+use windows_sys::Win32::System::Threading::WaitForSingleObject;
+
+use super::{wall_limit_ms, Exit, RunRequest, RunResult};
+
+/// Exit code Windows gives a process killed by JOB_OBJECT_LIMIT_PROCESS_TIME
+/// (ERROR_NOT_ENOUGH_QUOTA).
+const CPU_LIMIT_EXIT: i32 = 1816;
+
+pub fn is_cpu_limit_exit(exit: Exit) -> bool {
+    exit == Exit::Code(CPU_LIMIT_EXIT)
+}
+
+struct Job(HANDLE);
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+fn check(ok: i32) -> io::Result<()> {
+    if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+}
+
+pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
+    let job = Job(unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) });
+    if job.0.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+    limits.BasicLimitInformation.LimitFlags =
+        JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_PROCESS_TIME | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    // 100ns units. Same headroom policy as Unix: MLE is judged on peak usage.
+    limits.BasicLimitInformation.PerProcessUserTimeLimit = ((req.time_limit_ms.div_ceil(1000) + 1) * 10_000_000) as i64;
+    limits.ProcessMemoryLimit = ((2 * req.memory_limit_mb + 64) * 1024 * 1024) as usize;
+    check(unsafe {
+        SetInformationJobObject(
+            job.0,
+            JobObjectExtendedLimitInformation,
+            &limits as *const _ as *const _,
+            std::mem::size_of_val(&limits) as u32,
+        )
+    })?;
+
+    let start = Instant::now();
+    let mut child = Command::new(&req.argv[0])
+        .args(&req.argv[1..])
+        .current_dir(&req.cwd)
+        .stdin(stdin)
+        .stdout(stdout)
+        .stderr(Stdio::null())
+        .spawn()?;
+    // The child runs briefly before it joins the job; std offers no suspended spawn.
+    let process = child.as_raw_handle() as HANDLE;
+    if let Err(e) = check(unsafe { AssignProcessToJobObject(job.0, process) }) {
+        let _ = child.kill();
+        return Err(e);
+    }
+
+    let wall = wall_limit_ms(req.time_limit_ms) as u32;
+    let killed_by_wall = unsafe { WaitForSingleObject(process, wall) } == WAIT_TIMEOUT;
+    if killed_by_wall {
+        unsafe { TerminateJobObject(job.0, 1) };
+    }
+    let status = child.wait()?;
+    let wall_ms = start.elapsed().as_millis() as u64;
+
+    let mut acct: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = unsafe { std::mem::zeroed() };
+    check(unsafe {
+        QueryInformationJobObject(
+            job.0,
+            JobObjectBasicAccountingInformation,
+            &mut acct as *mut _ as *mut _,
+            std::mem::size_of_val(&acct) as u32,
+            std::ptr::null_mut(),
+        )
+    })?;
+    let mut ext: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+    check(unsafe {
+        QueryInformationJobObject(
+            job.0,
+            JobObjectExtendedLimitInformation,
+            &mut ext as *mut _ as *mut _,
+            std::mem::size_of_val(&ext) as u32,
+            std::ptr::null_mut(),
+        )
+    })?;
+
+    Ok(RunResult {
+        cpu_ms: ((acct.TotalUserTime + acct.TotalKernelTime) / 10_000) as u64,
+        wall_ms,
+        peak_mem_kb: (ext.PeakProcessMemoryUsed / 1024) as u64,
+        exit: Exit::Code(status.code().unwrap_or(-1)),
+        killed_by_wall,
+    })
+}
