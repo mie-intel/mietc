@@ -1,19 +1,18 @@
 # tcframe-python
 
-Python abstraction layer for [tcframe](https://tcframe.toki.id) — a test case generation framework for competitive programming problems.
+Write [tcframe](https://tcframe.toki.id) test case generators in Python
+instead of C++. The API follows the C++ one closely, so the tcframe docs still
+apply. It's meant for problem setters who would rather not write C++.
 
-## What is this?
+The spec itself runs as a Python script, with nothing to compile. Your
+solution is still a normal native executable.
 
-`tcframe-python` lets you write tcframe test case specs in **Python** instead of C++. It is designed for problem setters who are not fluent in C++ but still want to use the structured test generation workflow that tcframe provides.
+Compared to a C++ spec you get:
 
-Your spec runs entirely in Python (no compilation step), while the solution binary you provide still runs as a native executable.
-
-**Key advantages over writing C++ specs:**
-
-- Native big integers — `10**1000` just works, no overflow concerns
-- Full Python standard library available for test case generation
-- Cross-platform: Windows, Linux, macOS
-- Simple install: `pip install tcframe`
+- Python integers, so `10**1000` works without overflow tricks.
+- The whole Python standard library for building test data.
+- The same behaviour on Windows, Linux and macOS.
+- A one-line install: `pip install tcframe`.
 
 ## Install
 
@@ -68,23 +67,24 @@ Run it:
 python spec.py
 ```
 
-This generates `tc/` containing `.in` and `.out` files (`.out` files are produced by running `./solution`).
+This writes the `.in` files to `tc/`, then runs `./solution` on each one to
+produce the matching `.out` files.
 
 ## API overview
 
 | Symbol                               | Purpose                                                                                                    |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `BaseProblemSpec`                    | Base class — declare variables as type annotations, implement `InputFormat`, `OutputFormat`, `Constraints` |
-| `BaseTestSpec`                       | Base class — implement `SampleTestCaseN`, `TestCases` (or `TestGroupN`)                                    |
+| `BaseProblemSpec`                    | Base class. Declare variables as type annotations and implement `InputFormat`, `OutputFormat`, `Constraints` |
+| `BaseTestSpec`                       | Base class. Implement `SampleTestCaseN` and `TestCases` (or `TestGroupN`)                                  |
 | `LINE(a, b, ...)`                    | Write space-separated values on one line                                                                   |
 | `LINES(vec) % SIZE(n)`               | Write one value per line                                                                                   |
 | `GRID(mat) % SIZE(r, c)`             | Write a 2-D matrix, space-separated rows                                                                   |
 | `EMPTY_LINE()`                       | Write a blank line                                                                                         |
-| `CONS(lambda: expr)`                 | Declare a constraint — checked for each test case                                                          |
+| `CONS(lambda: expr)`                 | Declare a constraint, checked on every test case                                                           |
 | `CASE(A=1, B=2)`                     | Declare a test case by assigning variable values                                                           |
 | `rnd.nextInt(lo, hi)`                | Random integer in [lo, hi] (inclusive)                                                                     |
 | `rnd.nextDouble(lo, hi)`             | Random float in [lo, hi]                                                                                   |
-| `tcframe.run(ProblemSpec, TestSpec)` | Entry point — call at the bottom of `spec.py`                                                              |
+| `tcframe.run(ProblemSpec, TestSpec)` | Entry point; call it at the bottom of `spec.py`                                                            |
 
 ## Options
 
@@ -100,15 +100,15 @@ tcframe.run(
 
 ## Examples
 
-Working examples are in [`examples/`](examples/):
+The [`examples/`](examples/) folder has three working problems:
 
 | Folder | What it shows |
 | --- | --- |
-| [`aplusb/`](examples/aplusb/) | Basic usage — A+B problem with constraints and random test cases |
+| [`aplusb/`](examples/aplusb/) | A+B with constraints and random test cases |
 | [`aplusb_multi/`](examples/aplusb_multi/) | Multiple test cases per file (`MultipleTestCasesConfig`) |
-| [`distinct/`](examples/distinct/) | Subtasks + grading with TLE/MLE verdict detection |
+| [`distinct/`](examples/distinct/) | Subtasks, and grading that detects TLE and MLE |
 
-Each folder has a `spec.py` (the generator spec) and one or more `solution_*.cpp` files. To run an example:
+Each one has a `spec.py` and one or more C++ solutions. To run one:
 
 ```bash
 cd examples/aplusb
@@ -116,17 +116,24 @@ make          # compiles the solution
 python spec.py
 ```
 
-Generated test cases land in a `tc/` folder next to the spec.
+The test cases end up in `tc/` next to the spec.
 
-## Future Works
+## Known gaps
 
-- **Interactive problems on Windows.** Grading with a communicator (`InteractiveEvaluator()`) currently works only on Linux and macOS, because the solution and communicator talk over file descriptors 3 and 4, which Windows does not support. The plan is to switch to the protocol documented for C++ tcframe: the communicator gets the input file as `argv[1]`, talks to the solution over its stdin/stdout, and writes the verdict (`AC` / `WA`) to stderr. That uses plain pipes, which work on every OS, and makes communicators written for C++ tcframe usable as-is. It will also fix the verdict: today a communicator that reports `WA` is still graded as AC.
-- **Tested.** Currently this project still not have been tested yet.
+- Interactive problems don't work on Windows yet. The solution and the
+  communicator talk over file descriptors 3 and 4, which Windows doesn't have.
+  The fix is to use the protocol C++ tcframe documents: the communicator gets
+  the input file as `argv[1]`, talks to the solution over stdin/stdout and
+  prints `AC` or `WA` to stderr. Plain pipes work everywhere, and existing C++
+  tcframe communicators would work unchanged. It also fixes a bug: right now a
+  communicator that prints `WA` still gets the solution graded as AC.
+- Test coverage is thin. `tests/test_basic.py` has 28 tests, and 2 of them
+  currently fail.
 
 ## Changelog
 
 | Version | Changes |
 | --- | --- |
 | 0.1.2 | Solutions and scorers run the same way on Windows, Linux and macOS (`./solution` also finds `solution.exe` on Windows). A missing, non-executable or wrong-OS solution now stops with a clear error and a compile hint instead of failing every test case with exit code 127. Failed test cases show the solution's stderr. Crashes without a memory limit are reported by signal name (e.g. `SIGSEGV`) instead of "memory limit exceeded". |
-| 0.1.1 | Add README on the package. |
+| 0.1.1 | Added this README. |
 | 0.1.0 | Initial version. |

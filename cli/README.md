@@ -1,21 +1,22 @@
 # mietc
 
-One command-line tool to prepare an ICPC-style problem for DOMjudge: compile,
-generate test data with [tcframe](https://tcframe.toki.id), verify inputs, and
-grade every solution with timings and expected-verdict checks. Works natively
-on Linux and Windows.
+mietc prepares an ICPC-style problem for DOMjudge. It compiles everything,
+generates the test data with [tcframe](https://tcframe.toki.id), runs your
+input verifier, and grades each solution, showing its time and whether it got
+the verdict you expected. It runs on Linux and Windows.
 
 ## Install
 
-- **Linux (Debian/Ubuntu):** download `mietc_<version>_amd64.deb` from the
-  GitHub release and run `sudo apt install ./mietc_<version>_amd64.deb`.
-  apt also installs `g++`, `gcc` and `python3`.
-- **Windows:** download `mietc-x86_64-pc-windows-msvc.zip`, unzip `mietc.exe`
-  anywhere on your PATH. Install a MinGW-w64 `g++` (e.g. w64devkit) and Python
-  yourself; mietc never downloads them.
+On Debian or Ubuntu, download `mietc_<version>_amd64.deb` from the GitHub
+release and run `sudo apt install ./mietc_<version>_amd64.deb`. apt pulls in
+`g++`, `gcc` and `python3` as well.
 
-No environment variables are needed (tcframe's `TCFRAME_HOME` is not used: the
-tcframe headers are built into mietc).
+On Windows, download `mietc-x86_64-pc-windows-msvc.zip` and put `mietc.exe`
+somewhere on your PATH. You also need a MinGW-w64 `g++` (w64devkit works) and
+Python. Install those yourself; mietc won't download them.
+
+You don't need to set `TCFRAME_HOME` or any other variable. The tcframe
+headers are built into the mietc binary.
 
 ## A problem folder
 
@@ -96,29 +97,39 @@ A compile error satisfies nothing.
 
 ## How solutions are judged
 
-- CPU time limit `time_limit_ms` (Python: times `python.time_multiplier`);
-  a wall-clock limit of 2 × limit + 1 s catches programs that sleep.
-- Memory: MLE when peak memory goes over `memory_limit_mb`.
-- Output is judged by `scorer.cpp`, or by mietc's built-in scorer
-  (whitespace-separated tokens must match) when there is none. The same
-  scorer checks the samples during `gen`.
-- A solution stops at its first failing test unless `--full`.
-- Timings get noisier with more parallel jobs; use `--jobs 1` for precise
-  numbers.
+- The CPU time limit is `time_limit_ms`, multiplied by
+  `python.time_multiplier` for Python. There is also a wall-clock limit of
+  2 × the time limit + 1 s, so a program that sleeps still gets TLE.
+- A program whose peak memory goes over `memory_limit_mb` gets MLE.
+- Output over 256 MB counts as WA, so a runaway print loop can't fill your
+  disk.
+- On Windows, solutions are linked with a stack as large as the memory limit,
+  like on the judge. MinGW's default 1 MB would crash deep recursion.
+- `scorer.cpp` judges the output. If there isn't one, mietc's built-in scorer
+  compares whitespace-separated tokens. The same scorer checks the samples
+  during `gen`.
+- A solution stops at its first failing test unless you pass `--full`.
+- Timings get noisier as you add parallel jobs. Use `--jobs 1` when you care
+  about exact numbers.
 
 ## Portability check
 
-Setters use different operating systems, and the judge runs Linux. Before
-compiling, mietc scans every source and reports, on every OS:
+Setters don't all use the same OS, and the judge runs Linux. Before compiling
+anything, mietc scans the source for code that would break on another machine.
+It does this on every OS, so a Windows user sees the Linux failure locally.
 
-- **errors** (shown as `CE (portability)`): include names with the wrong
-  letter case (`<Vector>`), Windows-only headers and functions (`windows.h`,
-  `conio.h`, `_getch`, `__int64`, `scanf_s`, `#pragma comment`), Linux-only
-  headers MinGW lacks in `spec.cpp`/`scorer.cpp`/`communicator.cpp`
-  (`sys/resource.h`, `termios.h`, ...), Windows-only Python modules
-  (`msvcrt`, `winreg`, `winsound`);
-- **warnings**: plain `long` (32-bit on Windows, 64-bit on Linux), `%I64d`,
-  `system("pause")`, `fflush(stdin)`.
+These are errors, and the solution shows up as `CE (portability)`:
+
+- include names with the wrong case, like `<Vector>`
+- Windows-only headers and functions: `windows.h`, `conio.h`, `_getch`,
+  `__int64`, `scanf_s`, `#pragma comment`
+- Linux-only headers that MinGW doesn't ship (`sys/resource.h`, `termios.h`
+  and a few more), but only in `spec.cpp`, `scorer.cpp` and
+  `communicator.cpp`, since every setter has to compile those
+- Windows-only Python modules: `msvcrt`, `winreg`, `winsound`
+
+These are only warnings: a plain `long` (32 bits on Windows, 64 on Linux),
+`%I64d`, `system("pause")` and `fflush(stdin)`.
 
 End a line with `// mietc: allow` to skip it.
 
