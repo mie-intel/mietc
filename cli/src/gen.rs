@@ -1,0 +1,163 @@
+//! `mietc gen`: build the tcframe runner from spec.cpp and generate tc/.
+
+use std::cmp::Ordering;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use sha2::{Digest, Sha256};
+
+use crate::compile::{self, CompileError, Program, Role};
+use crate::config::ToolConfig;
+use crate::problem::Problem;
+
+#[derive(Debug, Clone)]
+pub struct TestCase {
+    pub name: String,
+    pub input: PathBuf,
+    pub output: PathBuf,
+}
+
+#[derive(Debug, Clone)]
+pub struct TestSet {
+    /// Samples first, then the rest; each part in natural order.
+    pub cases: Vec<TestCase>,
+}
+
+/// Compare strings treating digit runs as numbers ("x_2" < "x_10").
+pub fn natural_cmp(a: &str, b: &str) -> Ordering {
+    fn chunks(s: &str) -> Vec<(bool, &str)> {
+        let mut out = Vec::new();
+        let mut start = 0;
+        let b = s.as_bytes();
+        for i in 1..=b.len() {
+            if i == b.len() || b[i].is_ascii_digit() != b[start].is_ascii_digit() {
+                out.push((b[start].is_ascii_digit(), &s[start..i]));
+                start = i;
+            }
+        }
+        out
+    }
+    let (ca, cb) = (chunks(a), chunks(b));
+    for ((da, xa), (db, xb)) in ca.iter().zip(cb.iter()) {
+        let ord = if *da && *db {
+            xa.trim_start_matches('0').len().cmp(&xb.trim_start_matches('0').len()).then(xa.cmp(xb))
+        } else {
+            xa.cmp(xb)
+        };
+        if ord != Ordering::Equal {
+            return ord;
+        }
+    }
+    ca.len().cmp(&cb.len())
+}
+
+/// Compile a source needed for generation; any failure is a generation error.
+pub fn build(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> Result<Program, String> {
+    let name = compile::display_name(problem, src);
+    match compile::compile(problem, src, role, cfg) {
+        Ok(c) => Ok(c.program),
+        Err(CompileError::Failed { log }) => Err(format!("compile error: {name}\n{log}")),
+        Err(CompileError::Portability(f)) => Err(format!(
+            "compile error (portability): {name}\n{}",
+            f.iter().map(|f| format!("  {}", f.render(&problem.dir))).collect::<Vec<_>>().join("\n")
+        )),
+        Err(CompileError::Tool(e)) => Err(e),
+    }
+}
+
+fn quote(s: &str) -> String {
+    format!("\"{s}\"")
+}
+
+fn gen_hash(problem: &Problem, sources: &[&Path]) -> Result<String, String> {
+    let mut h = Sha256::new();
+    h.update(env!("CARGO_PKG_VERSION"));
+    for s in sources {
+        h.update(fs::read(s).map_err(|e| format!("{}: {e}", s.display()))?);
+        h.update([0]);
+    }
+    h.update(fs::read(problem.dir.join("config.json")).unwrap_or_default());
+    Ok(format!("{:x}", h.finalize()))
+}
+
+/// Generate tc/ unless it is up to date with spec, model solution and scorer.
+pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Result<TestSet, String> {
+    let spec = problem.dir.join("spec.cpp");
+    let model = problem.model_solution()?;
+    let checker = if problem.is_interactive() { problem.communicator() } else { problem.scorer() };
+    let mut sources: Vec<&Path> = vec![&spec, &model];
+    sources.extend(checker.as_deref());
+    let hash = gen_hash(problem, &sources)?;
+    let hash_file = problem.work_dir()?.join("gen.hash");
+    let tc = problem.dir.join("tc");
+
+    let fresh = !force && tc.is_dir() && fs::read_to_string(&hash_file).ok().as_deref() == Some(hash.as_str());
+    if fresh {
+        println!("tc/ up to date");
+    } else {
+        let _ = fs::remove_file(&hash_file);
+        let runner = build(problem, &spec, Role::Spec, cfg)?;
+        let solution = build(problem, &model, Role::Solution, cfg)?;
+        let mut cmd = Command::new(&runner.argv[0]);
+        cmd.current_dir(&problem.dir);
+        cmd.arg(format!("--solution={}", solution.argv.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")));
+        if let Some(c) = &checker {
+            let role = if problem.is_interactive() { Role::Communicator } else { Role::Scorer };
+            let prog = build(problem, c, role, cfg)?;
+            let flag = if problem.is_interactive() { "--communicator" } else { "--scorer" };
+            cmd.arg(format!("{flag}={}", quote(&prog.argv[0])));
+        }
+        let status = cmd.status().map_err(|e| format!("running tcframe runner: {e}"))?;
+        if !status.success() {
+            return Err("generation failed (see tcframe output above)".into());
+        }
+        if cfg!(windows) {
+            normalize_line_endings(&tc)?;
+        }
+        fs::write(&hash_file, &hash).map_err(|e| e.to_string())?;
+    }
+    test_set(&tc)
+}
+
+/// Solutions print CRLF on Windows; test data must be LF everywhere.
+fn normalize_line_endings(tc: &Path) -> Result<(), String> {
+    for e in fs::read_dir(tc).map_err(|e| e.to_string())?.flatten() {
+        let p = e.path();
+        if p.extension().is_some_and(|x| x == "out") {
+            let bytes = fs::read(&p).map_err(|e| e.to_string())?;
+            if bytes.contains(&b'\r') {
+                let text = String::from_utf8_lossy(&bytes).replace("\r\n", "\n");
+                fs::write(&p, text).map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn test_set(tc: &Path) -> Result<TestSet, String> {
+    let mut cases = Vec::new();
+    for e in fs::read_dir(tc).map_err(|e| format!("{}: {e}", tc.display()))?.flatten() {
+        let input = e.path();
+        if input.extension().is_some_and(|x| x == "in") {
+            let name = input.file_stem().unwrap().to_string_lossy().to_string();
+            let output = input.with_extension("out");
+            cases.push(TestCase { name, input, output });
+        }
+    }
+    let is_sample = |c: &TestCase| c.name.contains("_sample_");
+    cases.sort_by(|a, b| is_sample(b).cmp(&is_sample(a)).then_with(|| natural_cmp(&a.name, &b.name)));
+    Ok(TestSet { cases })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn natural_sort() {
+        let mut v = vec!["p_1_10", "p_sample_2", "p_1_2", "p_sample_1", "p_1_1"];
+        v.sort_by(|a, b| natural_cmp(a, b));
+        assert_eq!(v, ["p_1_1", "p_1_2", "p_1_10", "p_sample_1", "p_sample_2"]);
+    }
+}

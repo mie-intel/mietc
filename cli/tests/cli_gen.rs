@@ -1,0 +1,76 @@
+mod common;
+use common::*;
+use std::fs;
+
+#[test]
+fn gen_creates_tc() {
+    let (_t, dir) = problem("aplusb");
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    for f in ["aplusb_sample_1.in", "aplusb_sample_1.out", "aplusb_1_1.in", "aplusb_1_3.out"] {
+        assert!(dir.join("tc").join(f).is_file(), "missing {f}");
+    }
+    assert_eq!(fs::read_to_string(dir.join("tc/aplusb_1_2.out")).unwrap(), "2000000000\n");
+}
+
+#[test]
+fn gen_skips_when_fresh() {
+    let (_t, dir) = problem("aplusb");
+    mietc(&dir).arg("gen").assert().success();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(stdout(&o).contains("tc/ up to date"), "{}", stdout(&o));
+}
+
+#[test]
+fn gen_reruns_after_spec_edit() {
+    let (_t, dir) = problem("aplusb");
+    mietc(&dir).arg("gen").assert().success();
+    let mut spec = fs::read_to_string(dir.join("spec.cpp")).unwrap();
+    spec.push_str("// edited\n");
+    fs::write(dir.join("spec.cpp"), spec).unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!stdout(&o).contains("up to date"), "{}", stdout(&o));
+    assert!(stdout(&o).contains("Generation finished"), "{}", stdout(&o));
+}
+
+#[test]
+fn gen_reruns_after_solution_edit() {
+    let (_t, dir) = problem("aplusb");
+    mietc(&dir).arg("gen").assert().success();
+    let sol = fs::read_to_string(dir.join("solution.cpp")).unwrap();
+    fs::write(dir.join("solution.cpp"), sol + "\n").unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!stdout(&o).contains("up to date"), "{}", stdout(&o));
+}
+
+#[test]
+fn gen_reruns_when_tc_deleted() {
+    let (_t, dir) = problem("aplusb");
+    mietc(&dir).arg("gen").assert().success();
+    fs::remove_dir_all(dir.join("tc")).unwrap();
+    mietc(&dir).arg("gen").assert().success();
+    assert!(dir.join("tc/aplusb_1_1.in").is_file());
+}
+
+#[test]
+fn gen_fails_on_violated_constraint() {
+    let (_t, dir) = problem("aplusb");
+    let spec = fs::read_to_string(dir.join("spec.cpp")).unwrap().replace("CASE(A = 1, B = 1);", "CASE(A = 0, B = 1);");
+    fs::write(dir.join("spec.cpp"), spec).unwrap();
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!o.status.success());
+    assert!(stderr(&o).contains("generation failed"), "{}", stderr(&o));
+    // A failed generation must not be cached as fresh.
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(!stdout(&o).contains("up to date"));
+}
+
+#[test]
+fn gen_path_with_space() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("with space").join("aplusb");
+    copy_dir(&fixture("aplusb"), &dir);
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    assert!(dir.join("tc/aplusb_1_1.out").is_file());
+}

@@ -2,6 +2,7 @@ mod assets;
 mod check;
 mod compile;
 mod config;
+mod gen;
 mod lang;
 mod output;
 mod problem;
@@ -94,6 +95,11 @@ fn run(cli: Cli) -> Result<u8, String> {
     match cli.command {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
+        Command::Gen { path } => {
+            let ctx = open(&path, cli.jobs)?;
+            gen::ensure_generated(&ctx.problem, &ctx.cfg, false)?;
+            Ok(0)
+        }
         _ => Err("not implemented yet".into()),
     }
 }
