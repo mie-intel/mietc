@@ -11,6 +11,7 @@ mod output;
 mod problem;
 mod runner;
 mod scoring;
+mod sync;
 mod toolchain;
 mod verdict;
 mod verify;
@@ -119,6 +120,7 @@ fn run(cli: Cli) -> Result<u8, String> {
             verify::verify(&ctx.problem, &ctx.cfg, &painter)
         }
         Command::Config { path } => cmd_config(&path, cli.jobs),
+        Command::Sync { path } => sync::sync(&problem::Problem::open(&path)?),
         Command::Gen { path } => {
             let ctx = open(&path, cli.jobs)?;
             gen::ensure_generated(&ctx.problem, &ctx.cfg, false)?;
