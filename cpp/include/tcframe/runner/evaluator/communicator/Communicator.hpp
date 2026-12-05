@@ -2,7 +2,9 @@
 
 #include <stdexcept>
 #include <string>
+#ifndef _WIN32
 #include <sys/signal.h>
+#endif
 #include <utility>
 
 #include "../EvaluationOptions.hpp"
@@ -34,6 +36,11 @@ public:
             , communicatorCommand_(move(communicatorCommand)) {}
 
     virtual CommunicationResult communicate(const string& inputFilename, const EvaluationOptions& options) {
+#ifdef _WIN32
+        (void) inputFilename;
+        (void) options;
+        throw runtime_error("interactive grading via tcframe is not supported on Windows; use mietc grade");
+#else
         string communicationCommand = string()
                 + "rm -f " + COMMUNICATION_PIPE_FILENAME + " && "
                 + "mkfifo " + COMMUNICATION_PIPE_FILENAME + " && "
@@ -72,9 +79,11 @@ public:
         }
 
         return {verdict, executionResult};
+#endif
     }
 
 private:
+#ifndef _WIN32
     static ExecutionResult ignoreSIGPIPE(const ExecutionResult& executionResult) {
         if (executionResult.exitSignal() == optional<int>(SIGPIPE)) {
             return ExecutionResultBuilder(executionResult)
@@ -83,6 +92,7 @@ private:
         }
         return executionResult;
     }
+#endif
 
     static ExecutionResult ignoreStderr(const ExecutionResult& executionResult) {
         return ExecutionResultBuilder(executionResult)

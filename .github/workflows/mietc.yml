@@ -18,3 +18,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test mietc
         run: cargo test --manifest-path cli/Cargo.toml
+      - name: tcframe Windows smoke test
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cpp/test/windows/smoke.sh

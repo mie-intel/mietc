@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,7 +23,13 @@ public:
 
 private:
     static string getParentDirectory(const string& specPath) {
+#ifdef _WIN32
+        string path = specPath;
+        replace(path.begin(), path.end(), '\\', '/');
+        vector<string> tokens = StringUtils::split(path, '/');
+#else
         vector<string> tokens = StringUtils::split(specPath, '/');
+#endif
         if (tokens.size() < 2) {
             return "";
         }

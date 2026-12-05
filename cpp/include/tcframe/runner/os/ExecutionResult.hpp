@@ -65,7 +65,11 @@ public:
                     messages.emplace_back(1, "Exit code: " + StringUtils::toString(executionResult.exitCode().value()));
                     messages.emplace_back(1, "Standard error: " + executionResult.standardError());
                 } else {
+#ifdef _WIN32
+                    messages.emplace_back(1, "Exit signal: " + StringUtils::toString(executionResult.exitSignal().value()));
+#else
                     messages.emplace_back(1, "Exit signal: " + string(strsignal(executionResult.exitSignal().value())));
+#endif
                 }
             } else if (!executionResult.standardError().empty()) {
                 messages.emplace_back(0, key + ": " + executionResult.standardError());

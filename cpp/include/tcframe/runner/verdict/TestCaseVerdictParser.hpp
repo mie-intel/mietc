@@ -4,7 +4,9 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#ifndef _WIN32
 #include <sys/signal.h>
+#endif
 
 #include "TestCaseVerdict.hpp"
 #include "tcframe/runner/os.hpp"
@@ -57,9 +59,12 @@ public:
     }
 
     virtual optional<TestCaseVerdict> parseExecutionResult(const ExecutionResult& executionResult) {
+#ifndef _WIN32
         if (executionResult.exitSignal() == optional<int>(SIGXCPU)) {
             return optional<TestCaseVerdict>(TestCaseVerdict(Verdict::tle()));
-        } else if (!executionResult.isSuccessful()) {
+        } else
+#endif
+        if (!executionResult.isSuccessful()) {
             return optional<TestCaseVerdict>(TestCaseVerdict(Verdict::rte()));
         }
         return {};
