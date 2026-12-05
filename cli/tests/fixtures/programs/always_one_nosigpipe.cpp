@@ -1,4 +1,10 @@
 #include <csignal>
 #include <iostream>
-// Like Windows: no SIGPIPE, so writes to a closed pipe just fail and it loops on.
-int main() { std::signal(SIGPIPE, SIG_IGN); while (true) std::cout << 1 << std::endl; }
+// Keeps writing after the communicator is gone, like any program on Windows
+// (no SIGPIPE there). On Linux, ignore SIGPIPE to get the same behaviour.
+int main() {
+#ifdef SIGPIPE
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
+    while (true) std::cout << 1 << std::endl;
+}

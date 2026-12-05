@@ -217,7 +217,10 @@ mod tests {
         assert!(r.output_limit_exceeded, "{r:?}");
         assert_eq!(classify(&r, &q), Some(Verdict::Wa), "{r:?}");
         let size = std::fs::metadata(t.path().join("out.txt")).unwrap().len();
-        assert!(size <= OUTPUT_LIMIT_BYTES + 64 * 1024, "{size}");
+        // Linux stops writes exactly at the limit (RLIMIT_FSIZE); Windows polls the
+        // file size every 20ms, so a fast writer gets a few MB past it.
+        let slack = if cfg!(windows) { 64 << 20 } else { 64 << 10 };
+        assert!(size <= OUTPUT_LIMIT_BYTES + slack, "{size}");
     }
 
     #[test]
