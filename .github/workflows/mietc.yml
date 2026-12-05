@@ -23,9 +23,27 @@ jobs:
         shell: bash
         run: cpp/test/windows/smoke.sh
 
+  # tcframe's own test suite: checks that the tcframe bundled in mietc (with its
+  # Windows layer) still behaves like upstream, so problems stay tcframe-compatible.
+  tcframe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cpp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tcframe tests
+        run: cmake -S . -B build && cmake --build build -j4
+      - name: Unit tests
+        run: cd build && ./test_unit
+      - name: Integration tests
+        run: cd build && ./test_integration
+      - name: End-to-end tests
+        run: cd build && ./test_ete
+
   release:
     if: startsWith(github.ref, 'refs/tags/mietc-v')
-    needs: test
+    needs: [test, tcframe]
     strategy:
       matrix:
         include:
