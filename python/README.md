@@ -118,10 +118,6 @@ python spec.py
 
 Generated test cases land in a `tc/` folder next to the spec.
 
-## Full design
-
-See [`DESIGN.md`](DESIGN.md) at the repo root for the full architecture and design decisions.
-
 ## Future Works
 
 - **Interactive problems on Windows.** Grading with a communicator (`InteractiveEvaluator()`) currently works only on Linux and macOS, because the solution and communicator talk over file descriptors 3 and 4, which Windows does not support. The plan is to switch to the protocol documented for C++ tcframe: the communicator gets the input file as `argv[1]`, talks to the solution over its stdin/stdout, and writes the verdict (`AC` / `WA`) to stderr. That uses plain pipes, which work on every OS, and makes communicators written for C++ tcframe usable as-is. It will also fix the verdict: today a communicator that reports `WA` is still graded as AC.

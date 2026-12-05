@@ -1,155 +1,107 @@
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ia-toki/tcframe/master/web/static/img/logo.png" height="65" />
+# mietc
 
-  <h1>TCFrame</h1>
+**mietc** is a toolkit for preparing competitive programming problems for
+[DOMjudge](https://www.domjudge.org/): write a test case generator, generate
+and verify the test data, and grade every solution — with timings and a check
+that each solution gets the verdict you expect.
 
-  A test case generation framework for competitive programming problems.
- 
-  <img alt="CI" src="https://github.com/ia-toki/tcframe/workflows/ci/badge.svg"/>
-  <a href="https://github.com/ia-toki/tcframe/blob/master/LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/ia-toki/tcframe.svg"/></a>
-</div>
+> mietc is a fork of [tcframe](https://github.com/ia-toki/tcframe) by
+> [ia-toki](https://github.com/ia-toki). Test case generators are still plain
+> tcframe specs; mietc adds the `mietc` CLI, native Windows support and a
+> Python port on top.
 
-<br>
+## Core principles
 
-TCFrame is a C++ framework for generating test cases of competitive programming problems. This framework helps problem writers prepare test cases in a structured manner and ensures that the generated test cases are valid according to the specified constraints.
+1. **Works everywhere.** Linux and Windows, natively — no WSL, no extra scripts.
+2. **One command.** The `mietc` CLI does everything: compile, generate, verify,
+   grade.
+3. **Install and go.** A single package (`.deb` or `.exe`). No environment
+   variables, no shell profile edits; mietc never downloads compilers for you.
+4. **Compatible with tcframe.** A problem prepared with mietc still builds with
+   plain `tcframe`.
 
-Consult the complete documentation at https://tcframe.toki.id.
+## Quick start
 
-> **New:** [`mietc`](cli/) — one CLI to compile, generate, verify and grade problem folders on Linux and Windows, with timings and expected-verdict checks.
+```
+$ mietc init my-problem        # new problem folder from the template
+$ cd my-problem
+  ... write spec.cpp, solution.cpp, verifier.py, solutions/ ...
+$ mietc gen                    # generate tc/ and check the samples
+$ mietc verify                 # run verifier.py on every input
+$ mietc grade-alt              # grade every solution against its expected verdict
+solution                 expected  got             max time  max mem  status
+solution.cpp             AC        AC              0.09s     22MB     ok
+ac/owmicron.cpp          AC        AC              0.36s     100MB    ok
+tle/vector-overflow.cpp  TLE       WA on tc_1_7    0.12s     12MB     MISMATCH
+time limit 1.0s · slowest AC 0.36s (2.8x headroom)
+```
 
-> **New:** A Python abstraction layer for tcframe is now available (initial version) — see [`python/`](python/).
+Expected verdicts come from `config.json` or simply from where a solution
+lives: `solutions/ac/`, `solutions/wa/`, `solutions/tle/`, `solutions/rte/`.
+Before compiling, mietc also warns about code that compiles on one OS but not
+on the judge (`<Vector>`, `conio.h`, plain `long`, ...).
 
-Example high-level usage:
+See **[cli/README.md](cli/README.md)** for installation, every command, the
+problem folder format and the `mietc.yaml` settings.
 
-1. Specify input/output variables.
+## Repository layout
 
-   ```cpp
-   int A, B;
-   int sum;
-   ```
+| Folder | What it is |
+|---|---|
+| [`cli/`](cli/) | The `mietc` command-line tool (Rust). |
+| [`cpp/`](cpp/) | tcframe, the C++ test case generation framework, with a Windows OS layer added. |
+| [`python/`](python/) | Write tcframe specs in Python instead of C++. |
+| [`web/`](web/) | tcframe documentation website. |
 
-1. Specify input/output formats, using a rich set of format macros.
+## Writing a generator
 
-   ```cpp
-   void InputFormat() {
-       LINE(A, B); // A line containing space-separated A and B
-   }
-   void OutputFormat() {
-       LINE(sum);
-   }
-   ```
+Generators are tcframe specs. A spec declares the input/output format, the
+constraints and the test cases:
 
-1. Specify the grading configuration.
+```cpp
+#include <tcframe/spec.hpp>
+using namespace tcframe;
 
-   ```cpp
-   void GradingConfig() {
-       TimeLimit(1);
-       MemoryLimit(64);
-   }
-   ```
+class ProblemSpec : public BaseProblemSpec {
+protected:
+    int A, B, sum;
 
-1. Specify the constraints. Subtasks are supported.
+    void InputFormat()  { LINE(A, B); }
+    void OutputFormat() { LINE(sum); }
+    void GradingConfig() { TimeLimit(1); MemoryLimit(64); }
+    void Constraints() {
+        CONS(1 <= A && A <= 1000);
+        CONS(1 <= B && B <= 1000);
+    }
+};
 
-   ```cpp
-   void Constraints() {
-       CONS(1 <= A && A <= 1000);
-       CONS(1 <= B && B <= 1000);
-   }
-   ```
+class TestSpec : public BaseTestSpec<ProblemSpec> {
+protected:
+    void SampleTestCase1() {
+        Input({"2 8"});
+        Output({"10"});
+    }
+    void TestCases() {
+        CASE(A = 1, B = 1);
+        CASE(A = rnd.nextInt(1, 1000), B = rnd.nextInt(1, 1000));
+    }
+};
+```
 
-1. Specify the sample test cases.
-
-   ```cpp
-   void SampleTestCase1() {
-       Input({
-           "2 8"
-       });
-       Output({
-           "10"
-       });
-   }
-   void SampleTestCase2() {
-       Input({
-           "42 100"
-       });
-       Output({
-           "142"
-       });
-   }
-   ```
-
-1. Specify the official test cases. Simple random number generator is available.
-
-   ```cpp
-   void TestCases() {
-       CASE(A = 1, B = 1);
-       CASE(A = 77, B = 99);
-       CASE(A = rnd.nextInt(1, 1000), B = rnd.nextInt(1, 1000));
-   }
-   ```
-
-1. Write and compile the official solution to this problem, using any programming language you wish. Of course, it is the infamous A+B problem.
-
-   ```cpp
-   #include <iostream>
-   using namespace std;
-
-   int main() {
-       int A, B;
-       cin >> A >> B;
-       cout << (A + B) << endl;
-   }
-   ```
-
-1. Run the generator. Actual test cases (`.in` and `.out` files) will be generated. Profit!
-
-1. If you ever specified an invalid test case, such as `CASE(A = 0, B = 1)`, you will get a nice error message:
-
-   ```
-     sum_4: FAILED
-       Description: A = 0, B = 1
-       Reasons:
-       * Does not satisfy constraints, on:
-         - 1 <= A && A <= 1000
-   ```
-
-## Features
-
-TCFrame supports:
-
-- Batch and interactive problems.
-- ICPC-style problems and IOI-style problems with subtasks and points.
-- Multiple test cases per file.
-- Local grading against the generated test cases, with time and memory limits.
-- Simple random number generation helper.
-
-## Requirements
-
-TCFrame requires:
-
-- Linux/macOS. Windows is not supported.
-- GCC which supports C++17.
-
-## Motivations
-
-**Why do we need test case generators?**
-
-- Writing test cases manually is error-prone and time-consuming.
-- To enable distributing the test cases as a single, small generator file. No need to send 20 MB of `testcases.zip` over email anymore.
-- During problem development, constraints often change. Using a generator, we can easily amend the constraints and rerun the generator when needed.
-
-**Why do we need a framework for that?**
-
-- Not everyone knows how to write a good test cases generator.
-- To avoid writing repetitive and boring tasks. For example: creating test case files with correct suffixes (`foo_1.in`, `foo_1.out`), running the official solution against the test case input files, etc.
-- To have a consistent format for generators, so that problem writers in a contest can better collaborate in writing test case generators.
+An invalid case such as `CASE(A = 0, B = 1)` is reported with the constraint
+it breaks. tcframe supports batch and interactive problems, subtasks, multiple
+test cases per file and a random number helper. Full documentation:
+https://tcframe.toki.id.
 
 ## Credits
 
-TCFrame is based on a paper submitted to IOI conference in 2015: [Introducing tcframe: A Simple and Robust Test Cases Generation Framework](https://ioinformatics.org/journal/v9_2015_57_73.pdf), written by **Ashar Fuadi**.
-
-TCFrame was mainly inspired from [testlib](https://github.com/MikeMirzayanov/testlib), written by Mike Mirzayanov et al.
+mietc builds on [tcframe](https://github.com/ia-toki/tcframe) by ia-toki,
+created by **Ashar Fuadi** and described in the IOI 2015 paper
+[Introducing tcframe: A Simple and Robust Test Cases Generation Framework](https://ioinformatics.org/journal/v9_2015_57_73.pdf).
+tcframe was inspired by [testlib](https://github.com/MikeMirzayanov/testlib)
+by Mike Mirzayanov et al.
 
 ## License
 
-TCFrame is released under MIT license.
+MIT — see [LICENSE.txt](LICENSE.txt). The original tcframe copyright notice is
+kept there.
