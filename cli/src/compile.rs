@@ -58,6 +58,17 @@ fn slash_path(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
 }
 
+/// Windows fixes a program's stack size at link time (MinGW default: 1MB), so deep
+/// recursion that passes on Linux would crash. Give solutions a stack as big as
+/// the memory limit; on Unix the runner raises RLIMIT_STACK instead.
+fn stack_flags(role: Role, memory_limit_mb: u64, windows: bool) -> Vec<String> {
+    if windows && role == Role::Solution {
+        vec![format!("-Wl,--stack={}", memory_limit_mb * 1024 * 1024)]
+    } else {
+        Vec::new()
+    }
+}
+
 pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> Result<Compiled, CompileError> {
     let name = display_name(problem, src);
     let lang = Language::from_path(src).ok_or_else(|| CompileError::Tool(format!("{name}: unsupported language")))?;
@@ -94,6 +105,8 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
         (Language::Cpp, Role::Spec) => (tool(&cfg.cpp.compiler, "cpp.compiler")?, cfg.cpp.spec.flags.clone()),
         (Language::Python, _) => unreachable!(),
     };
+
+    args.extend(stack_flags(role, problem.config.memory_limit_mb, cfg!(windows)));
 
     let work = problem.work_dir().map_err(CompileError::Tool)?;
     let build = work.join("build");
@@ -139,4 +152,16 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
     }
     fs::write(&hash_file, hash).map_err(|e| CompileError::Tool(e.to_string()))?;
     Ok(Compiled { program, fresh: true })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_solutions_get_stack_as_big_as_memory_limit() {
+        assert_eq!(stack_flags(Role::Solution, 256, true), ["-Wl,--stack=268435456"]);
+        assert!(stack_flags(Role::Scorer, 256, true).is_empty());
+        assert!(stack_flags(Role::Solution, 256, false).is_empty(), "Linux uses RLIMIT_STACK");
+    }
 }

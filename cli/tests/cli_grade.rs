@@ -128,3 +128,13 @@ fn grade_alt_interactive() {
     assert!(row(&out, "wa/always_one.cpp").contains(" ok"));
     assert!(row(&out, "tle/spin_on_small.cpp").contains(" ok"));
 }
+
+#[test]
+fn deep_recursion_is_ac() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_dir_all(dir.join("solutions")).unwrap();
+    fs::create_dir_all(dir.join("solutions/ac")).unwrap();
+    fs::copy(fixture("programs/deep.cpp"), dir.join("solutions/ac/deep.cpp")).unwrap();
+    let o = mietc(&dir).arg("grade-alt").output().unwrap();
+    assert!(row(&stdout(&o), "ac/deep.cpp").contains(" ok"), "{}", stdout(&o));
+}
