@@ -15,6 +15,8 @@ TCFrame is a C++ framework for generating test cases of competitive programming 
 
 Consult the complete documentation at https://tcframe.toki.id.
 
+> **New:** [`mietc`](cli/) — one CLI to compile, generate, verify and grade problem folders on Linux and Windows, with timings and expected-verdict checks.
+
 > **New:** A Python abstraction layer for tcframe is now available (initial version) — see [`python/`](python/).
 
 Example high-level usage:

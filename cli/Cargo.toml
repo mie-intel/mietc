@@ -5,6 +5,15 @@ edition = "2021"
 description = "Problem preparation CLI for tcframe/DOMjudge problem folders"
 license = "MIT"
 
+repository = "https://github.com/mie-intel/mietc"
+
+[package.metadata.deb]
+maintainer = "mie-intel"
+depends = "g++, gcc, python3"
+section = "devel"
+extended-description = "mietc compiles, generates, verifies and grades tcframe problem folders (ref-icpc format) with timings and expected-verdict checks."
+assets = [["target/release/mietc", "usr/bin/", "755"]]
+
 [[bin]]
 name = "mietc"
 path = "src/main.rs"

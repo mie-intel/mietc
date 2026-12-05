@@ -22,3 +22,39 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: cpp/test/windows/smoke.sh
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/mietc-v')
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build .deb and tarball (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb --manifest-path cli/Cargo.toml
+          tar -czf mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
+          cp cli/target/debian/*.deb .
+      - name: Build zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release --manifest-path cli/Cargo.toml
+          7z a mietc-${{ matrix.target }}.zip ./cli/target/release/mietc.exe
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.deb
+            *.tar.gz
+            *.zip
