@@ -138,3 +138,14 @@ fn deep_recursion_is_ac() {
     let o = mietc(&dir).arg("grade-alt").output().unwrap();
     assert!(row(&stdout(&o), "ac/deep.cpp").contains(" ok"), "{}", stdout(&o));
 }
+
+#[test]
+fn old_outputs_are_cleared_before_grading() {
+    let (_t, dir) = problem("aplusb");
+    fs::remove_dir_all(dir.join("solutions")).unwrap();
+    let stale = dir.join(".mietc/out/solution_cpp/stale.out");
+    fs::create_dir_all(stale.parent().unwrap()).unwrap();
+    fs::write(&stale, "x").unwrap();
+    mietc(&dir).arg("grade-alt").assert().success();
+    assert!(!stale.exists());
+}

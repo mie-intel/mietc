@@ -39,7 +39,12 @@ pub struct RunResult {
     pub peak_mem_kb: u64,
     pub exit: Exit,
     pub killed_by_wall: bool,
+    /// stdout reached OUTPUT_LIMIT_BYTES (always false for piped stdout).
+    pub output_limit_exceeded: bool,
 }
+
+/// Cap on a program's output file, so a print loop cannot fill the disk.
+pub const OUTPUT_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Wall-clock limit: catches programs that sleep or block instead of using CPU.
 pub fn wall_limit_ms(time_limit_ms: u64) -> u64 {
@@ -50,7 +55,9 @@ pub fn wall_limit_ms(time_limit_ms: u64) -> u64 {
 pub fn run(req: &RunRequest) -> io::Result<RunResult> {
     let stdin = File::open(&req.stdin)?;
     let stdout = File::create(&req.stdout)?;
-    run_with_stdio(req, Stdio::from(stdin), Stdio::from(stdout))
+    let mut r = run_with_stdio(req, Stdio::from(stdin), Stdio::from(stdout))?;
+    r.output_limit_exceeded = std::fs::metadata(&req.stdout).map(|m| m.len() >= OUTPUT_LIMIT_BYTES)?;
+    Ok(r)
 }
 
 /// Run with caller-provided stdio (pipes for interactive problems).
@@ -70,6 +77,9 @@ pub fn classify(r: &RunResult, req: &RunRequest) -> Option<Verdict> {
         Some(Verdict::Mle)
     } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
         Some(Verdict::Tle)
+    } else if r.output_limit_exceeded {
+        // A program printing without end: wrong output, whatever killed it.
+        Some(Verdict::Wa)
     } else if crashed && r.peak_mem_kb * 10 >= limit_kb * 9 {
         Some(Verdict::Mle)
     } else if crashed {
@@ -167,8 +177,19 @@ mod tests {
             argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
             time_limit_ms: 1000, memory_limit_mb: 256,
         };
-        let r = RunResult { cpu_ms: 1500, wall_ms: 1600, peak_mem_kb: 300 * 1024, exit: Exit::Code(0), killed_by_wall: false };
+        let r = RunResult { cpu_ms: 1500, wall_ms: 1600, peak_mem_kb: 300 * 1024, exit: Exit::Code(0), killed_by_wall: false, output_limit_exceeded: false };
         assert_eq!(classify(&r, &q), Some(Verdict::Mle));
+    }
+
+    #[test]
+    fn endless_output_is_cut_and_wa() {
+        let t = tempfile::tempdir().unwrap();
+        let q = req(t.path(), "spam", 5000, 256);
+        let r = run(&q).unwrap();
+        assert!(r.output_limit_exceeded, "{r:?}");
+        assert_eq!(classify(&r, &q), Some(Verdict::Wa), "{r:?}");
+        let size = std::fs::metadata(t.path().join("out.txt")).unwrap().len();
+        assert!(size <= OUTPUT_LIMIT_BYTES + 64 * 1024, "{size}");
     }
 
     #[test]

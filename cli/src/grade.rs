@@ -89,6 +89,8 @@ impl<'a> Judge<'a> {
         }
         let ml = self.problem.config.memory_limit_mb;
         let out_dir = self.problem.work_dir()?.join("out").join(sol.rel_name.replace(['/', '.'], "_"));
+        // Fresh folder per run: outputs of earlier runs must not pile up.
+        let _ = std::fs::remove_dir_all(&out_dir);
         std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
 
         let mut report = SolutionReport { verdict: Verdict::Ac, portability: false, failed_case: None, max_cpu_ms: 0, max_mem_kb: 0, per_case: Vec::new() };

@@ -106,5 +106,6 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResul
         peak_mem_kb: (ext.PeakProcessMemoryUsed / 1024) as u64,
         exit: Exit::Code(status.code().unwrap_or(-1)),
         killed_by_wall,
+        output_limit_exceeded: false,
     })
 }

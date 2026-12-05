@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use super::{wall_limit_ms, Exit, RunRequest, RunResult};
+use super::{wall_limit_ms, Exit, RunRequest, RunResult, OUTPUT_LIMIT_BYTES};
 
 pub fn is_cpu_limit_exit(exit: Exit) -> bool {
     exit == Exit::Signal(libc::SIGXCPU)
@@ -32,6 +32,7 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResul
             set_limit(libc::RLIMIT_CPU, cpu_s, cpu_s + 1)?;
             set_limit(libc::RLIMIT_AS, mem, mem)?;
             set_limit(libc::RLIMIT_STACK, mem, mem)?;
+            set_limit(libc::RLIMIT_FSIZE, OUTPUT_LIMIT_BYTES, OUTPUT_LIMIT_BYTES)?;
             Ok(())
         });
     }
@@ -72,5 +73,6 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResul
         peak_mem_kb: usage.ru_maxrss as u64,
         exit,
         killed_by_wall,
+        output_limit_exceeded: false,
     })
 }
