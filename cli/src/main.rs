@@ -1,4 +1,5 @@
 mod assets;
+mod check;
 mod compile;
 mod config;
 mod lang;
@@ -92,6 +93,7 @@ fn run(cli: Cli) -> Result<u8, String> {
     let _painter = output::Painter::new(cli.color);
     match cli.command {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
+        Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
         _ => Err("not implemented yet".into()),
     }
 }
@@ -135,8 +137,41 @@ fn cmd_compile(ctx: &Ctx, what: &str) -> Result<u8, String> {
                 failed = true;
                 eprintln!("compile error: {name}\n{log}");
             }
+            Err(compile::CompileError::Portability(findings)) => {
+                failed = true;
+                eprintln!("compile error (portability): {name}");
+                for f in findings {
+                    eprintln!("  {}", f.render(&ctx.problem.dir));
+                }
+            }
             Err(compile::CompileError::Tool(e)) => return Err(e),
         }
     }
     Ok(if failed { 1 } else { 0 })
+}
+
+fn plural(n: usize, word: &str) -> String {
+    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
+}
+
+fn cmd_check(ctx: &Ctx) -> Result<u8, String> {
+    let mut sources = compile_targets(ctx, "all")?;
+    let verifier = ctx.problem.dir.join("verifier.py");
+    if verifier.is_file() {
+        sources.push((verifier, compile::Role::Solution));
+    }
+    let (mut errors, mut warnings) = (0, 0);
+    for (src, role) in sources {
+        let Some(lang) = lang::Language::from_path(&src) else { continue };
+        for f in check::scan(&src, role, lang) {
+            match f.severity {
+                check::Severity::Error => errors += 1,
+                check::Severity::Warning if ctx.cfg.check.warnings => warnings += 1,
+                check::Severity::Warning => continue,
+            }
+            println!("{}", f.render(&ctx.problem.dir));
+        }
+    }
+    println!("{}, {}", plural(errors, "error"), plural(warnings, "warning"));
+    Ok(if errors > 0 { 1 } else { 0 })
 }

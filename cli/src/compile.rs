@@ -7,6 +7,7 @@ use std::process::Command;
 use sha2::{Digest, Sha256};
 
 use crate::assets;
+use crate::check;
 use crate::config::ToolConfig;
 use crate::lang::Language;
 use crate::problem::Problem;
@@ -31,6 +32,8 @@ pub struct Program {
 pub enum CompileError {
     /// The source does not compile; `log` is the compiler output.
     Failed { log: String },
+    /// The portability checker found errors; the compiler was not run.
+    Portability(Vec<check::Finding>),
     /// mietc could not run the compiler at all (missing tool, IO error).
     Tool(String),
 }
@@ -58,6 +61,11 @@ fn slash_path(p: &Path) -> String {
 pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> Result<Compiled, CompileError> {
     let name = display_name(problem, src);
     let lang = Language::from_path(src).ok_or_else(|| CompileError::Tool(format!("{name}: unsupported language")))?;
+    let errors: Vec<check::Finding> =
+        check::scan(src, role, lang).into_iter().filter(|f| f.severity == check::Severity::Error).collect();
+    if !errors.is_empty() {
+        return Err(CompileError::Portability(errors));
+    }
     let tool = |cmd: &str, key: &str| {
         toolchain::find(cmd, &format!("compile {name}"), key).map_err(CompileError::Tool)
     };
