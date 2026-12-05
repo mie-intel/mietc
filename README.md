@@ -1,14 +1,14 @@
 # mietc
 
 mietc is a command-line tool for preparing ICPC-style problems for DOMjudge.
-You write a tcframe generator, and mietc builds it, generates the test data,
+You write a test case generator, and mietc builds it, generates the test data,
 runs your input validator, and grades all your solutions. For each solution
 it shows the verdict, the running time, and whether that verdict is the one
 you expected.
 
-This repository is a fork of [tcframe](https://github.com/ia-toki/tcframe) by
-ia-toki. Generators are still ordinary tcframe specs. The fork adds the
-`mietc` CLI, native Windows support for tcframe, and a Python port.
+mietc started as a fork of [tcframe](https://github.com/ia-toki/tcframe) by
+ia-toki and keeps its generator API, so existing tcframe generators work
+unchanged.
 
 ## Principles
 
@@ -51,17 +51,18 @@ Installation, the full command list, the problem folder format and the
 
 ## Repository layout
 
-| Folder | What it is |
-|---|---|
-| [`cli/`](cli/) | The `mietc` command-line tool (Rust). |
-| [`cpp/`](cpp/) | tcframe, the C++ test case generation framework, with a Windows OS layer added. |
-| [`python/`](python/) | Write tcframe specs in Python instead of C++. |
-| [`web/`](web/) | tcframe documentation website. |
+| Folder               | What it is                                                                      |
+| -------------------- | ------------------------------------------------------------------------------- |
+| [`cli/`](cli/)       | The `mietc` command-line tool (Rust).                                           |
+| [`cpp/`](cpp/)       | The C++ generator library: spec API, test data generation, Windows support.     |
+| [`python/`](python/) | The same generator API in Python.                                               |
+| [`web/`](web/)       | Documentation website for the generator API.                                    |
 
 ## Writing a generator
 
-Generators are tcframe specs. A spec declares the input/output format, the
-constraints and the test cases:
+A generator is a C++ spec that declares the input/output format, the
+constraints and the test cases. The headers keep the `tcframe` name so that
+generators written for tcframe still compile:
 
 ```cpp
 #include <tcframe/spec.hpp>
@@ -94,8 +95,8 @@ protected:
 ```
 
 If a case breaks a constraint, say `CASE(A = 0, B = 1)`, generation fails and
-tells you which constraint. tcframe also handles interactive problems,
-subtasks and multiple test cases per file; its documentation is at
+tells you which constraint. The library also handles interactive problems,
+subtasks and multiple test cases per file. The API reference is at
 https://tcframe.toki.id.
 
 ## Credits
