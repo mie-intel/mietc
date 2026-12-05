@@ -113,6 +113,10 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
         }
         let status = cmd.status().map_err(|e| format!("running tcframe runner: {e}"))?;
         if !status.success() {
+            #[cfg(unix)]
+            if let Some(sig) = std::os::unix::process::ExitStatusExt::signal(&status) {
+                return Err(format!("generation failed: tcframe runner crashed (signal {sig})"));
+            }
             return Err("generation failed (see tcframe output above)".into());
         }
         if cfg!(windows) {

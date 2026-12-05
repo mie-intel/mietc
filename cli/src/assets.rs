@@ -7,6 +7,8 @@ use include_dir::{include_dir, Dir};
 use sha2::{Digest, Sha256};
 
 static TCFRAME_INCLUDE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../cpp/include");
+pub static INIT_TEMPLATES: Dir = include_dir!("$CARGO_MANIFEST_DIR/assets/init");
+pub static MIETC_YAML_TEMPLATE: &str = include_str!("../assets/mietc.yaml");
 static TCFRAME_RUNNER_CPP: &str = include_str!("../../cpp/src/tcframe/runner.cpp");
 
 fn embedded_hash() -> String {

@@ -3,6 +3,7 @@ mod check;
 mod compile;
 mod config;
 mod gen;
+mod init;
 mod grade;
 mod interactive;
 mod lang;
@@ -12,6 +13,7 @@ mod runner;
 mod scoring;
 mod toolchain;
 mod verdict;
+mod verify;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -107,6 +109,16 @@ fn run(cli: Cli) -> Result<u8, String> {
             let ctx = open(&path, cli.jobs)?;
             grade::grade_one(&ctx.problem, &ctx.cfg, &painter, solution.as_deref())
         }
+        Command::Init { slug } => {
+            let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+            init::init(&cwd, &slug)?;
+            Ok(0)
+        }
+        Command::Verify { path } => {
+            let ctx = open(&path, cli.jobs)?;
+            verify::verify(&ctx.problem, &ctx.cfg, &painter)
+        }
+        Command::Config { path } => cmd_config(&path, cli.jobs),
         Command::Gen { path } => {
             let ctx = open(&path, cli.jobs)?;
             gen::ensure_generated(&ctx.problem, &ctx.cfg, false)?;
@@ -192,4 +204,34 @@ fn cmd_check(ctx: &Ctx) -> Result<u8, String> {
     }
     println!("{}, {}", plural(errors, "error"), plural(warnings, "warning"));
     Ok(if errors > 0 { 1 } else { 0 })
+}
+
+fn cmd_config(path: &std::path::Path, jobs: Option<usize>) -> Result<u8, String> {
+    let loaded = config::load(path, &config::CliOverrides { jobs })?;
+    let c = &loaded.config;
+    println!("config files (later wins):");
+    if loaded.sources.is_empty() {
+        println!("  (none, built-in defaults)");
+    }
+    for s in &loaded.sources {
+        println!("  {}", s.display());
+    }
+    let list = |f: &[String]| format!("[{}]", f.join(", "));
+    println!("cpp:\n  compiler: {}", c.cpp.compiler);
+    println!("  solution:\n    flags: {}", list(&c.cpp.solution.flags));
+    println!("  scorer:\n    flags: {}", list(&c.cpp.scorer.flags));
+    println!("  spec:\n    flags: {}", list(&c.cpp.spec.flags));
+    println!("c:\n  compiler: {}\n  solution:\n    flags: {}", c.c.compiler, list(&c.c.solution.flags));
+    println!("python:\n  command: {}\n  time_multiplier: {}", c.python.command, c.python.time_multiplier);
+    println!("grade:\n  jobs: {}", c.grade.jobs);
+    println!("check:\n  warnings: {}", c.check.warnings);
+    println!("tools:");
+    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.python.command, "python.command")] {
+        match toolchain::find(cmd, "run mietc", key) {
+            Ok(p) => println!("  {key}: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
+            Err(_) => println!("  {key}: {cmd} not found"),
+        }
+    }
+    println!("tcframe headers: {}", assets::tcframe_home()?.join("include").display());
+    Ok(0)
 }
