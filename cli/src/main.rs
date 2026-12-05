@@ -1,7 +1,10 @@
+mod assets;
+mod compile;
 mod config;
 mod lang;
 mod output;
 mod problem;
+mod toolchain;
 mod verdict;
 
 use std::path::PathBuf;
@@ -65,11 +68,75 @@ enum Command {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let _ = (cli.color, cli.jobs);
-    match cli.command {
-        _ => {
-            eprintln!("mietc: not implemented yet");
-            ExitCode::from(2)
+    match run(cli) {
+        Ok(code) => ExitCode::from(code),
+        Err(e) => {
+            eprintln!("mietc: {e}");
+            ExitCode::from(1)
         }
     }
+}
+
+struct Ctx {
+    problem: problem::Problem,
+    cfg: config::ToolConfig,
+}
+
+fn open(path: &std::path::Path, cli_jobs: Option<usize>) -> Result<Ctx, String> {
+    let problem = problem::Problem::open(path)?;
+    let cfg = config::load(&problem.dir, &config::CliOverrides { jobs: cli_jobs })?.config;
+    Ok(Ctx { problem, cfg })
+}
+
+fn run(cli: Cli) -> Result<u8, String> {
+    let _painter = output::Painter::new(cli.color);
+    match cli.command {
+        Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
+        _ => Err("not implemented yet".into()),
+    }
+}
+
+/// Sources selected by `mietc compile <what>`, with their roles.
+fn compile_targets(ctx: &Ctx, what: &str) -> Result<Vec<(std::path::PathBuf, compile::Role)>, String> {
+    use compile::Role;
+    let p = &ctx.problem;
+    let mut t = Vec::new();
+    let all = what == "all";
+    if all || what == "spec" {
+        t.push((p.dir.join("spec.cpp"), Role::Spec));
+    }
+    if all || what == "solution" {
+        t.push((p.model_solution()?, Role::Solution));
+    }
+    if all || what == "scorer" {
+        t.extend(p.scorer().map(|s| (s, Role::Scorer)));
+    }
+    if all || what == "communicator" {
+        t.extend(p.communicator().map(|s| (s, Role::Communicator)));
+    }
+    if all || what == "solutions" {
+        t.extend(p.alt_solutions().into_iter().map(|s| (s.path, Role::Solution)));
+    }
+    if t.is_empty() && !["scorer", "communicator", "solutions"].contains(&what) {
+        return Err(format!("unknown compile target '{what}' (all|spec|solution|scorer|communicator|solutions)"));
+    }
+    Ok(t)
+}
+
+fn cmd_compile(ctx: &Ctx, what: &str) -> Result<u8, String> {
+    let mut failed = false;
+    for (src, role) in compile_targets(ctx, what)? {
+        let name = compile::display_name(&ctx.problem, &src);
+        let start = std::time::Instant::now();
+        match compile::compile(&ctx.problem, &src, role, &ctx.cfg) {
+            Ok(c) if c.fresh => println!("compiled {name} ({:.1}s)", start.elapsed().as_secs_f64()),
+            Ok(_) => println!("up to date {name}"),
+            Err(compile::CompileError::Failed { log }) => {
+                failed = true;
+                eprintln!("compile error: {name}\n{log}");
+            }
+            Err(compile::CompileError::Tool(e)) => return Err(e),
+        }
+    }
+    Ok(if failed { 1 } else { 0 })
 }
