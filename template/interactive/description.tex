@@ -1,0 +1,36 @@
+\input{tpl_icpc.tex}
+
+\begin{document}
+
+\title
+
+This is an interactive problem. The judge has a hidden integer $X$
+($1 \le X \le 10^9$). Find it using at most $30$ questions.
+
+
+\psection{Interaction}
+To ask whether $X$ is $Y$ ($1 \le Y \le 10^9$), print a line \texttt{? Y}.
+The judge answers with a line containing \texttt{<} if $X < Y$, \texttt{>} if
+$X > Y$, or \texttt{=} if $X = Y$.
+
+When you know $X$, print a line \texttt{! X} and exit. This line does not
+count as a question. Flush the output after every line.
+
+Asking more than $30$ questions, or a wrong final answer, gives Wrong Answer.
+
+
+\psection{Sample interaction}
+For $X = 3$:
+
+\begin{tabular}{ll}
+\texttt{? 5} & \texttt{<} \\
+\texttt{? 2} & \texttt{>} \\
+\texttt{? 3} & \texttt{=} \\
+\texttt{! 3} & \\
+\end{tabular}
+
+
+\blankpage
+
+
+\end{document}

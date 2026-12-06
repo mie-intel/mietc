@@ -1,0 +1,23 @@
+{
+  "code": "D",
+  "title": "Guess the Number",
+  "memory_limit_mb": 256,
+  "time_limit_ms": 1000,
+  "sample_cases": 0,
+  "solutions": [
+    {
+      "filename": "ac/binary-search.cpp",
+      "verdict": "ACCEPTED"
+    },
+    {
+      "filename": "rte/crash.cpp",
+      "verdict": "RUNTIME_ERROR"
+    },
+    {
+      "filename": "wa/too-many-queries.cpp",
+      "verdict": "WRONG_ANSWER"
+    }
+  ],
+  "executable_name": "interactive",
+  "interactive": true
+}

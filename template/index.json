@@ -37,6 +37,23 @@
       ]
     },
     {
+      "name": "interactive",
+      "description": "Guess the number with a communicator: binary search, too many queries, crash",
+      "min_mietc": "0.2.0",
+      "files": [
+        "communicator.cpp",
+        "config.json",
+        "description.tex",
+        "samples/.gitkeep",
+        "solution.cpp",
+        "solutions/ac/binary-search.cpp",
+        "solutions/rte/crash.cpp",
+        "solutions/wa/too-many-queries.cpp",
+        "spec.cpp",
+        "verifier.py"
+      ]
+    },
+    {
       "name": "mst",
       "description": "Minimum spanning tree: Kruskal and Prim, WA without a cycle check, O(NM) TLE",
       "min_mietc": "0.2.0",
