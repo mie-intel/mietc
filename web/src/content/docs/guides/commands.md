@@ -38,9 +38,12 @@ Each command works on the current folder, or on the problem folder you give as i
 solution          expected  got           max time  max mem  status
 solution.cpp      AC        AC            0.09s     22MB     ok
 ac/naive.cpp      AC        AC            0.36s     100MB    ok
+alt_sol-wa.cpp    WA        WA on tc_1_2  0.04s     9MB      ok
 tle/overflow.cpp  TLE       WA on tc_1_7  0.12s     12MB     MISMATCH
 time limit 1.0s · slowest AC 0.36s (2.8x headroom)
 ```
+
+The "expected" column comes from the solution's folder (ac/naive.cpp is expected to pass) or, for a file outside the verdict folders, from a verdict word in its name: alt_sol-wa.cpp is expected to get WA. [Expected verdicts](/guides/grading/#expected-verdicts) has the full rules, including config.json.
 
 The "got" column shows the first test a solution failed. Max time is CPU time, the largest over the tests that ran. The last line compares the slowest accepted solution with the time limit, and mietc warns you when an accepted solution uses more than half of the limit or a TLE solution finishes close to it. In a terminal, AC is green, WA red and everything else yellow.
 
