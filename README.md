@@ -5,7 +5,7 @@
 <h1 align="center">mietc</h1>
 
 <p align="center">
-  Prepare ICPC-style problems for DOMjudge on Linux and Windows.<br>
+  An all-in-one problem preparation tool for ICPC/IOI-style contests.<br>
   <a href="https://mietc.mieintel.dev"><b>Documentation</b></a> ·
   <a href="https://mietc.mieintel.dev/getting-started/">Getting started</a> ·
   <a href="https://github.com/mie-intel/mietc/releases">Download</a>
@@ -21,12 +21,9 @@ mietc verify     # run verifier.py on every input
 mietc grade-alt  # grade every solution, exit 1 on any unexpected verdict
 ```
 
-```text
-solution          expected  got           max time  max mem  status
-solution.cpp      AC        AC            0.09s     22MB     ok
-ac/naive.cpp      AC        AC            0.36s     100MB    ok
-tle/overflow.cpp  TLE       WA on tc_1_7  0.12s     12MB     MISMATCH
-```
+<p align="center">
+  <img src=".github/assets/demo.svg" alt="mietc in a terminal: init, gen, verify and grade-alt, with one solution getting an unexpected verdict" width="760">
+</p>
 
 ## Repository
 

@@ -42,8 +42,13 @@ A compile error satisfies nothing.
 - A program whose peak memory goes over `memory_limit_mb` gets MLE.
 - Output over 256 MB counts as WA, so a runaway print loop can't fill your
   disk.
-- On Windows, solutions are linked with a stack as large as the memory limit,
-  like on the judge. MinGW's default 1 MB stack would crash deep recursion.
+- Solutions get a stack as large as the memory limit, like on the judge, so
+  deep recursion works. On Linux mietc raises the stack limit; on Windows
+  (MinGW's default is 1 MB) and macOS (the limit can't go past 64 MB) the stack
+  size is linked into the solution, on macOS up to 512 MB.
+- On macOS the memory limit is not enforced while a program runs (macOS
+  ignores it); the verdict uses the program's peak memory, so MLE is still
+  reported.
 - The output is judged by `scorer.cpp`, or by comparing whitespace-separated
   tokens when there is no scorer. The same scorer checks the samples during
   `mietc gen`.

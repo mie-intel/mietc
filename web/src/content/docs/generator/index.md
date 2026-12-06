@@ -106,8 +106,8 @@ TCFrame supports:
 
 TCFrame requires:
 
-- Linux/OS X. Windows is not supported.
-- GCC which supports C++17.
+- Linux, macOS or Windows (through mietc).
+- GCC which supports C++17 (on macOS, Homebrew's `gcc`: Apple's `g++` is clang).
 
 ## Motivations
 

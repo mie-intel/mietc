@@ -28,7 +28,8 @@ mv mietc /usr/local/bin/
 
 mietc doesn't install compilers. Install the ones your problems use: `g++` for
 C++ (on Windows, MinGW-w64; [w64devkit](https://github.com/skeeto/w64devkit)
-works), `gcc` for C, and Python for `verifier.py` and Python solutions.
+works; on macOS, Homebrew's `gcc`), `gcc` for C, and Python for `verifier.py`
+and Python solutions.
 Generators are C++, so you need `g++` in any case.
 
 From 0.2.0 on, `mietc update` installs new releases for you. See

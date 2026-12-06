@@ -22,7 +22,7 @@ These are errors. The solution shows up as `CE (portability)`:
 
 These are warnings:
 
-- a plain `long`, which is 32 bits on Windows and 64 bits on Linux
+- a plain `long`, which is 32 bits on Windows and 64 bits on Linux and macOS
 - `%I64d`, `system("pause")` and `fflush(stdin)`
 
 Comments and string literals are ignored. To silence one line, end it with

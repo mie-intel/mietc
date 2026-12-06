@@ -9,7 +9,7 @@ export default defineConfig({
 		starlight({
 			title: 'mietc',
 			description:
-				'Prepare ICPC-style problems for DOMjudge: generate and verify test data, and grade every solution against its expected verdict, on Linux and Windows.',
+				'Prepare ICPC-style problems for DOMjudge: generate and verify test data, and grade every solution against its expected verdict, on Linux, macOS and Windows.',
 			logo: { dark: './src/assets/logo-dark.svg', light: './src/assets/logo-light.svg' },
 			plugins: [starlightLinksValidator()],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mie-intel/mietc' }],

@@ -22,6 +22,7 @@ RULES = [
     ("web/", set()),
     ("docs/", set()),
     (".github/workflows/web.yml", set()),
+    (".github/assets/", set()),
 ]
 
 
@@ -39,7 +40,7 @@ def select(paths):
     tcframe = False
     for p in paths:
         oses |= runners_for(p)
-        if p.startswith("cpp/") or (p.startswith(".github/") and p != ".github/workflows/web.yml"):
+        if p.startswith("cpp/") or (p.startswith(".github/") and runners_for(p)):
             tcframe = True
     return [o for o in ALL if o in oses], tcframe
 

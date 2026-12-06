@@ -62,11 +62,11 @@ python:
 
 | Key | Default | Used for |
 |---|---|---|
-| `cpp.compiler` | `g++` | C++ compiler, a name on `PATH` or a full path |
+| `cpp.compiler` | `g++` (macOS: Homebrew's newest `g++-NN`) | C++ compiler, a name on `PATH` or a full path |
 | `cpp.solution.flags` | `[-std=gnu++20, -O2, -Wall, -pipe]` | `solution.cpp` and `solutions/`; match your judge |
 | `cpp.scorer.flags` | `[-std=c++23, -O1, -Wall, -pedantic]` | `scorer.cpp`, `communicator.cpp` |
 | `cpp.spec.flags` | `[-std=c++20, -O2]` | `spec.cpp` |
-| `c.compiler` | `gcc` | C compiler |
+| `c.compiler` | `gcc` (macOS: Homebrew's newest `gcc-NN`) | C compiler |
 | `c.solution.flags` | `[-std=gnu11, -O2, -Wall, -pipe, -lm]` | C solutions |
 | `python.command` | `python3` (Windows: `py`) | Python interpreter |
 | `python.time_multiplier` | `1` | time limit factor for Python solutions |
