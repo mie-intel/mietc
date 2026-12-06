@@ -92,6 +92,14 @@ enum Command {
     },
     /// Check sources for code that compiles on one OS but not another
     Check { #[arg(default_value = ".")] path: PathBuf },
+    /// Install the latest mietc release, or the given version
+    Update {
+        /// Version to install, e.g. 0.2.0 (default: the latest)
+        version: Option<String>,
+        /// Only show the installed and the available version
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -121,6 +129,7 @@ fn run(cli: Cli) -> Result<u8, String> {
     match cli.command {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
+        Command::Update { version, check } => update::run(version.as_deref(), check),
         Command::GradeAlt { path, full } => {
             let ctx = open(&path, cli.jobs)?;
             grade::grade_alt(&ctx.problem, &ctx.cfg, &painter, full)

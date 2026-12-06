@@ -1,6 +1,9 @@
 //! `mietc update`: install a mietc release from GitHub, checked against its SHA256SUMS.
 
 use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde::Deserialize;
 
@@ -104,6 +107,135 @@ pub fn verify(bytes: &[u8], name: &str, sums: &HashMap<String, String>) -> Resul
 /// Whether `dpkg -S <exe>` output says the file belongs to the mietc package.
 pub fn deb_owned(dpkg_s_output: &str) -> bool {
     dpkg_s_output.lines().any(|l| l.starts_with("mietc:"))
+}
+
+/// Test hook: force the install kind (`deb`, `binary` or `windows`).
+const KIND_ENV: &str = "MIETC_UPDATE_KIND";
+
+fn install_kind(exe: &Path) -> InstallKind {
+    match std::env::var(KIND_ENV).as_deref() {
+        Ok("deb") => return InstallKind::Deb,
+        Ok("binary") => return InstallKind::Binary,
+        Ok("windows") => return InstallKind::Windows,
+        _ => {}
+    }
+    if cfg!(windows) {
+        return InstallKind::Windows;
+    }
+    let owned = Command::new("dpkg")
+        .arg("-S")
+        .arg(exe)
+        .output()
+        .map(|o| o.status.success() && deb_owned(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or(false);
+    if owned { InstallKind::Deb } else { InstallKind::Binary }
+}
+
+fn download(rel: &Release, name: &str) -> Result<Vec<u8>, String> {
+    let asset = rel.assets.iter().find(|a| a.name == name).ok_or_else(|| predates(rel))?;
+    crate::http::get(&asset.url, crate::http::TIMEOUT).map_err(|e| format!("downloading {name}: {e}"))
+}
+
+fn predates(rel: &Release) -> String {
+    format!("mietc {} predates mietc update; download it from {}", rel.version, rel.html_url)
+}
+
+fn cannot_write(dir: &Path, e: impl std::fmt::Display) -> String {
+    format!("cannot write {}: {e} (run with the rights to change it)", dir.display())
+}
+
+/// `mietc update [version] [--check]`.
+pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
+    let wanted = match version_arg {
+        Some(s) => Some(crate::version::from_tag(s).ok_or_else(|| format!("invalid version '{s}' (expected e.g. 0.2.0)"))?),
+        None => None,
+    };
+    let current = env!("CARGO_PKG_VERSION");
+    let rel = fetch_release(&api_base(), wanted.as_deref())?;
+    if check {
+        let label = if wanted.is_some() { "available" } else { "latest" };
+        println!("current {current}, {label} {}", rel.version);
+        return Ok(0);
+    }
+    if rel.version == current {
+        println!("mietc {current} is already installed");
+        return Ok(0);
+    }
+    if !rel.assets.iter().any(|a| a.name == "SHA256SUMS") {
+        return Err(predates(&rel));
+    }
+
+    let exe = std::env::current_exe().map_err(|e| format!("cannot find the running mietc: {e}"))?;
+    let kind = install_kind(&exe);
+    let name = asset_name(kind, &rel.version);
+    if !rel.assets.iter().any(|a| a.name == name) {
+        return Err(predates(&rel));
+    }
+    let sums = parse_sums(&String::from_utf8_lossy(&download(&rel, "SHA256SUMS")?));
+    let bytes = download(&rel, &name)?;
+    verify(&bytes, &name, &sums)?;
+
+    let code = match kind {
+        InstallKind::Deb => install_deb(&name, &bytes)?,
+        InstallKind::Binary | InstallKind::Windows => {
+            replace_exe(&exe, &bytes, kind)?;
+            0
+        }
+    };
+    if code == 0 {
+        println!("updated mietc {current} -> {}", rel.version);
+        println!("what's new: https://mietc.mieintel.dev/updates/v{}/", rel.version.replace('.', "-"));
+    }
+    Ok(code)
+}
+
+/// Hand the .deb to apt, so dpkg records the new version.
+fn install_deb(name: &str, bytes: &[u8]) -> Result<u8, String> {
+    let dir = std::env::temp_dir().join(format!("mietc-update-{}", std::process::id()));
+    fs::create_dir_all(&dir).map_err(|e| cannot_write(&dir, e))?;
+    let deb = dir.join(name);
+    let result = fs::write(&deb, bytes).map_err(|e| cannot_write(&dir, e)).and_then(|()| {
+        println!("running: sudo apt install {}", deb.display());
+        Command::new("sudo")
+            .args(["apt", "install"])
+            .arg(&deb)
+            .status()
+            .map_err(|e| format!("running sudo apt install: {e}"))
+    });
+    let _ = fs::remove_dir_all(&dir);
+    Ok(match result?.code() {
+        Some(0) => 0,
+        _ => 1,
+    })
+}
+
+/// Put `bytes` in place of the running executable. The new file is written next to
+/// it first, so a failure leaves the old one untouched.
+fn replace_exe(exe: &Path, bytes: &[u8], kind: InstallKind) -> Result<(), String> {
+    let dir = exe.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+    let tmp = dir.join(if kind == InstallKind::Windows { ".mietc-update-tmp.exe" } else { ".mietc-update-tmp" });
+    let result = (|| {
+        fs::write(&tmp, bytes).map_err(|e| cannot_write(&dir, e))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&tmp, fs::Permissions::from_mode(0o755)).map_err(|e| cannot_write(&dir, e))?;
+        }
+        swap(&tmp, exe, kind).map_err(|e| cannot_write(&dir, e))
+    })();
+    let _ = fs::remove_file(&tmp);
+    result
+}
+
+#[cfg(windows)]
+fn swap(new: &Path, _exe: &Path, _kind: InstallKind) -> std::io::Result<()> {
+    // A running .exe cannot be overwritten, only moved aside: self_replace does that.
+    self_replace::self_replace(new)
+}
+
+#[cfg(not(windows))]
+fn swap(new: &Path, exe: &Path, _kind: InstallKind) -> std::io::Result<()> {
+    fs::rename(new, exe)
 }
 
 #[cfg(test)]
