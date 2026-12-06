@@ -22,7 +22,11 @@ mietc grade-alt  # grade every solution, exit 1 on any unexpected verdict
 ```
 
 <p align="center">
-  <img src=".github/assets/demo.svg" alt="mietc in a terminal: init, gen, verify and grade-alt, with one solution getting an unexpected verdict" width="760">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/demo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/demo-light.svg">
+    <img src=".github/assets/demo-light.svg" alt="mietc in a terminal: init, gen, verify and grade-alt, with one solution getting an unexpected verdict" width="760">
+  </picture>
 </p>
 
 ## Repository

@@ -1,9 +1,25 @@
-# Writes demo.svg, the colored terminal shown in the README:
-#   python3 .github/assets/make_demo.py .github/assets/demo.svg
+# Writes the colored terminal shown in the README, in the website's colors:
+#   python3 .github/assets/make_demo.py dark  .github/assets/demo-dark.svg
+#   python3 .github/assets/make_demo.py light .github/assets/demo-light.svg
 import sys
 from xml.sax.saxutils import escape
-BG, BAR, FG, DIM, ACC = "#181825", "#11111b", "#cdd6f4", "#7f849c", "#cba6f7"
-OK, BAD, WARN, DOT = "#a6e3a1", "#f38ba8", "#f9e2af", "#313244"
+THEMES = {
+    # Catppuccin Mocha, like the site's dark theme.
+    "dark": dict(BG="#181825", BAR="#11111b", FG="#cdd6f4", DIM="#7f849c", ACC="#cba6f7",
+                 OK="#a6e3a1", BAD="#f38ba8", WARN="#f9e2af", DOT="#313244"),
+    # The site's light theme: paper and ink, maroon accent.
+    "light": dict(BG="#efe7d6", BAR="#e8dfcb", FG="#2c1d18", DIM="#6b5a4a", ACC="#8c2333",
+                  OK="#1d6b3f", BAD="#a6394a", WARN="#9a5518", DOT="#ddd1bb"),
+}
+theme, out_path = sys.argv[1], sys.argv[2]
+globals().update(THEMES[theme])
+
+
+def mix(a, b, t):
+    """Color a over b at opacity t, as a hex color (renderers differ on fill-opacity)."""
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02x}" for x, y in zip(pa, pb))
 CW, LH, FS, PADX, TOP = 7.8, 21, 13, 22, 58
 # A line is a list of (column, text, color, bold).
 def cmd(c, comment=""):
@@ -58,9 +74,9 @@ bad_row = 8 + len(rows) - 1
 for i, line in enumerate(lines):
     y = TOP + i * LH
     if i == bad_row:
-        out.append(f'<rect x="{PADX-8}" y="{y-15}" width="{W-2*PADX+16:.0f}" height="{LH}" rx="4" fill="#322635"/>')
+        out.append(f'<rect x="{PADX-8}" y="{y-15}" width="{W-2*PADX+16:.0f}" height="{LH}" rx="4" fill="{mix(BAD, BG, 0.12)}"/>')
     for col, text, color, bold in line:
         w = ' font-weight="700"' if bold else ''
         out.append(f'<text x="{PADX + col*CW:.1f}" y="{y}" fill="{color}"{w}>{escape(text)}</text>')
 out += ['</g>', '</svg>']
-open(sys.argv[1], "w").write("\n".join(out) + "\n")
+open(out_path, "w").write("\n".join(out) + "\n")

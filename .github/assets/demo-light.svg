@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="637" height="387" viewBox="0 0 637 387" role="img" aria-label="mietc in a terminal: init, gen, verify and grade-alt, with one solution getting an unexpected verdict">
+<rect width="100%" height="100%" rx="12" fill="#efe7d6"/>
+<path d="M12 0h613a12 12 0 0 1 12 12v22H0V12A12 12 0 0 1 12 0z" fill="#e8dfcb"/>
+<circle cx="22" cy="17" r="5" fill="#ddd1bb"/>
+<circle cx="38" cy="17" r="5" fill="#ddd1bb"/>
+<circle cx="54" cy="17" r="5" fill="#ddd1bb"/>
+<text x="615" y="21" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#6b5a4a">~/contest</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,Liberation Mono,monospace" font-size="13" xml:space="preserve">
+<text x="22.0" y="58" fill="#8c2333">$</text>
+<text x="37.6" y="58" fill="#2c1d18">mietc init my-problem</text>
+<text x="22.0" y="79" fill="#6b5a4a">created my-problem/</text>
+<text x="22.0" y="100" fill="#8c2333">$</text>
+<text x="37.6" y="100" fill="#2c1d18">cd my-problem</text>
+<text x="22.0" y="121" fill="#8c2333">$</text>
+<text x="37.6" y="121" fill="#2c1d18">mietc gen</text>
+<text x="170.2" y="121" fill="#6b5a4a"># build the generator, write tc/</text>
+<text x="22.0" y="142" fill="#6b5a4a">tc/ generated (12 test cases)</text>
+<text x="22.0" y="163" fill="#8c2333">$</text>
+<text x="37.6" y="163" fill="#2c1d18">mietc verify</text>
+<text x="170.2" y="163" fill="#6b5a4a"># run verifier.py on every input</text>
+<text x="22.0" y="184" fill="#8c2333">$</text>
+<text x="37.6" y="184" fill="#2c1d18">mietc grade-alt</text>
+<text x="170.2" y="184" fill="#6b5a4a"># grade every solution</text>
+<text x="22.0" y="205" fill="#6b5a4a">solution</text>
+<text x="170.2" y="205" fill="#6b5a4a">expected</text>
+<text x="248.2" y="205" fill="#6b5a4a">got</text>
+<text x="357.4" y="205" fill="#6b5a4a">max time</text>
+<text x="435.4" y="205" fill="#6b5a4a">max mem</text>
+<text x="505.6" y="205" fill="#6b5a4a">status</text>
+<text x="22.0" y="226" fill="#2c1d18">solution.cpp</text>
+<text x="170.2" y="226" fill="#1d6b3f">AC</text>
+<text x="248.2" y="226" fill="#1d6b3f">AC</text>
+<text x="357.4" y="226" fill="#2c1d18">0.09s</text>
+<text x="435.4" y="226" fill="#2c1d18">22MB</text>
+<text x="505.6" y="226" fill="#1d6b3f" font-weight="700">ok</text>
+<text x="22.0" y="247" fill="#2c1d18">ac/naive.cpp</text>
+<text x="170.2" y="247" fill="#1d6b3f">AC</text>
+<text x="248.2" y="247" fill="#1d6b3f">AC</text>
+<text x="357.4" y="247" fill="#2c1d18">0.36s</text>
+<text x="435.4" y="247" fill="#2c1d18">100MB</text>
+<text x="505.6" y="247" fill="#1d6b3f" font-weight="700">ok</text>
+<text x="22.0" y="268" fill="#2c1d18">wa/off-by-one.cpp</text>
+<text x="170.2" y="268" fill="#a6394a">WA</text>
+<text x="248.2" y="268" fill="#a6394a">WA on tc_1_2</text>
+<text x="357.4" y="268" fill="#2c1d18">0.04s</text>
+<text x="435.4" y="268" fill="#2c1d18">9MB</text>
+<text x="505.6" y="268" fill="#1d6b3f" font-weight="700">ok</text>
+<rect x="14" y="274" width="609" height="21" rx="4" fill="#e6d2c5"/>
+<text x="22.0" y="289" fill="#a6394a">tle/overflow.cpp</text>
+<text x="170.2" y="289" fill="#9a5518">TLE</text>
+<text x="248.2" y="289" fill="#a6394a">WA on tc_1_7</text>
+<text x="357.4" y="289" fill="#a6394a">0.12s</text>
+<text x="435.4" y="289" fill="#a6394a">12MB</text>
+<text x="505.6" y="289" fill="#a6394a" font-weight="700">MISMATCH</text>
+<text x="22.0" y="310" fill="#6b5a4a">time limit 1.0s · slowest AC 0.36s (2.8x headroom)</text>
+<text x="22.0" y="331" fill="#8c2333">$</text>
+<text x="37.6" y="331" fill="#2c1d18">echo $?</text>
+<text x="22.0" y="352" fill="#a6394a">1</text>
+</g>
+</svg>
