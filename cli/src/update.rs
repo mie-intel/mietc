@@ -246,8 +246,11 @@ mod tests {
     #[test]
     fn asset_names() {
         assert_eq!(asset_name(InstallKind::Deb, "0.3.0"), "mietc_0.3.0-1_amd64.deb");
-        let binary = if cfg!(windows) { "mietc-x86_64-pc-windows-msvc.exe" } else { "mietc-x86_64-unknown-linux-gnu" };
+        let binary = format!("mietc-{}{}", Current::RELEASE_TARGET, Current::EXE_SUFFIX);
         assert_eq!(asset_name(InstallKind::Binary, "0.3.0"), binary);
+        if cfg!(target_os = "linux") {
+            assert_eq!(binary, "mietc-x86_64-unknown-linux-gnu");
+        }
     }
 
     #[test]

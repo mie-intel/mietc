@@ -8,8 +8,15 @@ use std::process::{Command, Output};
 
 const NEW: &[u8] = b"new mietc";
 
+/// The release's plain binary for the OS running the tests.
 fn asset() -> &'static str {
-    if cfg!(windows) { "mietc-x86_64-pc-windows-msvc.exe" } else { "mietc-x86_64-unknown-linux-gnu" }
+    if cfg!(windows) {
+        "mietc-x86_64-pc-windows-msvc.exe"
+    } else if cfg!(target_os = "macos") {
+        "mietc-aarch64-apple-darwin"
+    } else {
+        "mietc-x86_64-unknown-linux-gnu"
+    }
 }
 
 fn sums(body: &[u8]) -> Vec<u8> {
