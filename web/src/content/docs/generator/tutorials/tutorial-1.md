@@ -232,15 +232,21 @@ Recall that the solution we've written above considers 3 different cases. Let's 
 
 1. **The answer is the product of two largest non-negative elements**
 
-    `CASE(N = 5, A = {-2, -1, 2, 3, 0});`
+    ```cpp
+    CASE(N = 5, A = {-2, -1, 2, 3, 0});
+    ```
 
 2. **The answer is the product of two smallest negative elements**
 
-    `CASE(N = 5, A = {3, 4, -1, -3, -5});`
+    ```cpp
+    CASE(N = 5, A = {3, 4, -1, -3, -5});
+    ```
 
 3. **The answer is the product of the largest negative element and the smallest positive element**
 
-    `CASE(N = 2, A = {2, -1});`
+    ```cpp
+    CASE(N = 2, A = {2, -1});
+    ```
 
     Note that the above case is only possible with N = 2.
 
@@ -250,21 +256,26 @@ There are also several cases for which the answer has some interesting propertie
 
     This is the case when everything but one is zero, or everything is zero.
 
-    `CASE(N = 4, A = {0, 2, 0, 0});`
-
-    `CASE(N = 4, A = {0, 0, 0, 0});`
+    ```cpp
+    CASE(N = 4, A = {0, 2, 0, 0});
+    CASE(N = 4, A = {0, 0, 0, 0});
+    ```
 
 5. **The answer is the maximum possible answer**
 
     This will reject solutions that do not use 64-bit integers.
 
-    `CASE(N = 3, A = {1000000, -1, 1000000});`
+    ```cpp
+    CASE(N = 3, A = {1000000, -1, 1000000});
+    ```
 
 6. **The answer is the minimum possible answer**
 
     This will reject solutions that do not use 64-bit integers as well.
 
-    `CASE(N = 2, A = {-1000000, 1000000});`
+    ```cpp
+    CASE(N = 2, A = {-1000000, 1000000});
+    ```
 
     Note that (3) and (6) will reject solutions which initialize the answer to 0 (instead of a very small negative integer).
 
@@ -274,9 +285,10 @@ So far, we have considered various cases for which the answer has some propertie
 
     This will reject solutions which do not properly handle empty collections for positive/negative elements.
 
-    `CASE(N = 4, A = {1, 2, 3, 4});`
-
-    `CASE(N = 4, A = {-1, -2, -3, -4});`
+    ```cpp
+    CASE(N = 4, A = {1, 2, 3, 4});
+    CASE(N = 4, A = {-1, -2, -3, -4});
+    ```
 
 8. **All elements are zero**
 
@@ -334,24 +346,23 @@ So far, we have considered various cases for which the answer has some propertie
 
     All right, now use this function in `CASE()`, with various arguments to it (and various values for N), for example as follows.
 
-    `CASE(N = 10, randomElements(5, 5));`
-
-    `CASE(N = 100, randomElements(20, 50));`
-
-    `CASE(N = 1000, randomElements(300, 300));`
-
-    `CASE(N = 10000, randomElements(2500, 6000));`
+    ```cpp
+    CASE(N = 10, randomElements(5, 5));
+    CASE(N = 100, randomElements(20, 50));
+    CASE(N = 1000, randomElements(300, 300));
+    CASE(N = 10000, randomElements(2500, 6000));
+    ```
 
 
 11. **N = 100000**
 
     The maximum value of N. This will reject solutions that use array with size less than 100,000.
 
-    `CASE(N = 100000, randomElements(50000, 50000));`
-
-    `CASE(N = 100000, randomElements(10000, 80000));`
-
-    `CASE(N = 100000, randomElements(80000, 10000));`
+    ```cpp
+    CASE(N = 100000, randomElements(50000, 50000));
+    CASE(N = 100000, randomElements(10000, 80000));
+    CASE(N = 100000, randomElements(80000, 10000));
+    ```
 
 There are possibly some other cases that we can explore, but for now, this set of test cases should be strong enough for our problem!
 
