@@ -161,6 +161,13 @@ pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
         println!("mietc {current} is already installed");
         return Ok(0);
     }
+    // GitHub's "latest" is the most recently published release, which can be older
+    // (a backport, or a local build ahead of the last release): never go down unasked.
+    if wanted.is_none() && crate::version::parse(&rel.version) < crate::version::parse(current) {
+        println!("mietc {current} is newer than the latest release {}", rel.version);
+        return Ok(0);
+    }
+    check_arch(std::env::consts::ARCH)?;
     if !rel.assets.iter().any(|a| a.name == "SHA256SUMS") {
         return Err(predates(&rel));
     }
@@ -189,12 +196,39 @@ pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
     Ok(code)
 }
 
+/// Release builds exist for x86_64 only; replacing another CPU's mietc with one
+/// would leave a binary that cannot run (nor update itself back).
+fn check_arch(arch: &str) -> Result<(), String> {
+    if arch == "x86_64" {
+        return Ok(());
+    }
+    Err(format!("mietc releases are built for x86_64 only, this machine is {arch}: build it from source instead"))
+}
+
+/// A new, randomly named folder only this user can enter (0700 on unix), so nobody
+/// can swap the checked .deb before apt reads it.
+fn deb_staging_dir() -> Result<tempfile::TempDir, String> {
+    let mut b = tempfile::Builder::new();
+    b.prefix("mietc-update-");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        b.permissions(fs::Permissions::from_mode(0o700));
+    }
+    b.tempdir()
+        .map_err(|e| cannot_write(&std::env::temp_dir(), e))
+}
+
 /// Hand the .deb to apt, so dpkg records the new version.
 fn install_deb(name: &str, bytes: &[u8]) -> Result<u8, String> {
-    let dir = std::env::temp_dir().join(format!("mietc-update-{}", std::process::id()));
-    fs::create_dir_all(&dir).map_err(|e| cannot_write(&dir, e))?;
+    let staging = deb_staging_dir()?;
+    let dir = staging.path().to_path_buf();
     let deb = dir.join(name);
-    let result = fs::write(&deb, bytes).map_err(|e| cannot_write(&dir, e)).and_then(|()| {
+    let write_new = |path: &Path| -> std::io::Result<()> {
+        use std::io::Write;
+        fs::OpenOptions::new().write(true).create_new(true).open(path)?.write_all(bytes)
+    };
+    let result = write_new(&deb).map_err(|e| cannot_write(&dir, e)).and_then(|()| {
         println!("running: sudo apt install {}", deb.display());
         Command::new("sudo")
             .args(["apt", "install"])
@@ -202,7 +236,7 @@ fn install_deb(name: &str, bytes: &[u8]) -> Result<u8, String> {
             .status()
             .map_err(|e| format!("running sudo apt install: {e}"))
     });
-    let _ = fs::remove_dir_all(&dir);
+    drop(staging);
     Ok(match result?.code() {
         Some(0) => 0,
         _ => 1,
@@ -294,5 +328,22 @@ mod tests {
         let e = fetch_release(&format!("{}/limited", s.base), None).unwrap_err();
         assert!(e.contains("GitHub API rate limit reached"), "{e}");
         assert!(s.seen.lock().unwrap().contains(&"/r/tags/mietc-v0.9.9".to_string()));
+    }
+
+    #[test]
+    fn only_x86_64_has_release_builds() {
+        assert!(check_arch("x86_64").is_ok());
+        let e = check_arch("aarch64").unwrap_err();
+        assert!(e.contains("aarch64") && e.contains("build it from source"), "{e}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn deb_staging_dir_is_fresh_and_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let a = deb_staging_dir().unwrap();
+        let b = deb_staging_dir().unwrap();
+        assert_ne!(a.path(), b.path());
+        assert_eq!(fs::metadata(a.path()).unwrap().permissions().mode() & 0o777, 0o700);
     }
 }

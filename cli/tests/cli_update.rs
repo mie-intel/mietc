@@ -137,3 +137,20 @@ fn update_readonly_dir() {
     assert!(stderr(&o).contains("cannot write"), "{}", stderr(&o));
     assert_eq!(fs::read(&exe).unwrap(), before);
 }
+
+#[test]
+fn update_does_not_downgrade_unasked() {
+    let (base, seen) = serve(|b| {
+        let mut r = standard(b, sums(NEW));
+        r[0] = ("/r/latest".into(), 200, release(b, "mietc-v0.1.5", true));
+        r
+    });
+    let (_t, exe) = copy_of_mietc();
+    let before = fs::read(&exe).unwrap();
+    let o = run(&exe, &base, &[]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    let out = stdout(&o);
+    assert!(out.contains(&format!("mietc {} is newer than the latest release 0.1.5", env!("CARGO_PKG_VERSION"))), "{out}");
+    assert_eq!(fs::read(&exe).unwrap(), before);
+    assert!(!seen.lock().unwrap().iter().any(|p| p.starts_with("/dl/")));
+}
