@@ -14,13 +14,6 @@
 mietc builds your test case generator, writes and verifies the test data, and
 grades every solution against the verdict it should get.
 
-```bash
-mietc init my-problem && cd my-problem
-mietc gen        # build the generator, write tc/, check the samples
-mietc verify     # run verifier.py on every input
-mietc grade-alt  # grade every solution, exit 1 on any unexpected verdict
-```
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/demo-dark.svg">
