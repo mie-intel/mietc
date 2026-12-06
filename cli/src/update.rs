@@ -186,13 +186,16 @@ pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
     Ok(code)
 }
 
-/// Release builds exist for x86_64 only; replacing another CPU's mietc with one
-/// would leave a binary that cannot run (nor update itself back).
+/// Release builds exist for one CPU per OS (`Platform::RELEASE_TARGET`); replacing
+/// another CPU's mietc with one would leave a binary that cannot run (nor update itself back).
 fn check_arch(arch: &str) -> Result<(), String> {
-    if arch == "x86_64" {
+    if Current::RELEASE_TARGET.starts_with(&format!("{arch}-")) {
         return Ok(());
     }
-    Err(format!("mietc releases are built for x86_64 only, this machine is {arch}: build it from source instead"))
+    Err(format!(
+        "mietc releases for this OS are built for {}, this machine is {arch}: build it from source instead",
+        Current::RELEASE_TARGET
+    ))
 }
 
 /// A new, randomly named folder only this user can enter, so nobody can swap the
@@ -298,10 +301,11 @@ mod tests {
     }
 
     #[test]
-    fn only_x86_64_has_release_builds() {
-        assert!(check_arch("x86_64").is_ok());
-        let e = check_arch("aarch64").unwrap_err();
-        assert!(e.contains("aarch64") && e.contains("build it from source"), "{e}");
+    fn only_the_release_cpu_is_accepted() {
+        let own = Current::RELEASE_TARGET.split('-').next().unwrap();
+        assert!(check_arch(own).is_ok());
+        let e = check_arch("riscv64").unwrap_err();
+        assert!(e.contains("riscv64") && e.contains(Current::RELEASE_TARGET) && e.contains("build it from source"), "{e}");
     }
 
     #[cfg(unix)]

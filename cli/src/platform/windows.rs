@@ -32,6 +32,15 @@ impl Platform for Windows {
     const DEFAULT_PYTHON: &'static str = "py";
     const CRLF_OUTPUT: bool = true;
 
+    /// MinGW-w64 (e.g. w64devkit) on PATH.
+    fn default_cpp_compiler() -> String {
+        "g++".into()
+    }
+
+    fn default_c_compiler() -> String {
+        "gcc".into()
+    }
+
     /// Windows has no RLIMIT_STACK: the stack size is linked into the solution,
     /// as big as the memory limit, so recursion that passes on Linux does too.
     fn solution_link_flags(memory_limit_mb: u64) -> Vec<String> {

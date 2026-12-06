@@ -62,7 +62,7 @@ mod tests {
     fn build_scorer(dir: &Path, body: &str) -> Program {
         let src = write(dir, "scorer.cpp", body);
         let out = dir.join(format!("scorer{}", <crate::platform::Current as crate::platform::Platform>::EXE_SUFFIX));
-        assert!(std::process::Command::new("g++").arg(&src).arg("-o").arg(&out).status().unwrap().success());
+        assert!(std::process::Command::new(<crate::platform::Current as crate::platform::Platform>::default_cpp_compiler()).arg(&src).arg("-o").arg(&out).status().unwrap().success());
         Program { lang: Language::Cpp, argv: vec![out.to_string_lossy().to_string()] }
     }
 

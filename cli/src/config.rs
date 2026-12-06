@@ -73,12 +73,12 @@ impl Default for ToolConfig {
     fn default() -> Self {
         ToolConfig {
             cpp: CppCfg {
-                compiler: "g++".into(),
+                compiler: Current::default_cpp_compiler(),
                 solution: flags(&["-std=gnu++20", "-O2", "-Wall", "-pipe"]),
                 scorer: flags(&["-std=c++23", "-O1", "-Wall", "-pedantic"]),
                 spec: flags(&["-std=c++20", "-O2"]),
             },
-            c: CCfg { compiler: "gcc".into(), solution: flags(&["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]) },
+            c: CCfg { compiler: Current::default_c_compiler(), solution: flags(&["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]) },
             python: PyCfg {
                 command: Current::DEFAULT_PYTHON.into(),
                 time_multiplier: 1.0,

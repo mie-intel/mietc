@@ -15,6 +15,17 @@ sudo apt install ./mietc_<version>_amd64.deb
 On Windows, download `mietc-x86_64-pc-windows-msvc.zip` from the same page and
 put `mietc.exe` somewhere on your `PATH`.
 
+On macOS (Apple Silicon), install GCC with [Homebrew](https://brew.sh)
+(`brew install gcc`: macOS's own `g++` is clang, which has no
+`<bits/stdc++.h>`; mietc finds Homebrew's `g++-14` by itself). Then download
+`mietc-aarch64-apple-darwin.tar.gz` and put `mietc` on your `PATH`:
+
+```bash
+tar -xzf mietc-aarch64-apple-darwin.tar.gz
+xattr -d com.apple.quarantine mietc   # only if downloaded with a browser
+mv mietc /usr/local/bin/
+```
+
 mietc doesn't install compilers. Install the ones your problems use: `g++` for
 C++ (on Windows, MinGW-w64; [w64devkit](https://github.com/skeeto/w64devkit)
 works), `gcc` for C, and Python for `verifier.py` and Python solutions.

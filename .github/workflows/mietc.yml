@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,10 +55,19 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Build tarball and binary (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --release --manifest-path cli/Cargo.toml
+          mkdir dist
+          tar -czf dist/mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
+          cp cli/target/release/mietc dist/mietc-${{ matrix.target }}
       - name: Build .deb, tarball and binary (Linux)
         if: runner.os == 'Linux'
         run: |

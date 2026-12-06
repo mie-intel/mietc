@@ -120,7 +120,7 @@ mod tests {
     fn program(dir: &Path, name: &str) -> String {
         let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/programs").join(format!("{name}.cpp"));
         let out = dir.join(format!("{name}{}", Current::EXE_SUFFIX));
-        let st = std::process::Command::new("g++").arg("-O2").arg(&src).arg("-o").arg(&out).status().unwrap();
+        let st = std::process::Command::new(<crate::platform::Current as crate::platform::Platform>::default_cpp_compiler()).arg("-O2").arg(&src).arg("-o").arg(&out).status().unwrap();
         assert!(st.success());
         out.to_string_lossy().to_string()
     }
