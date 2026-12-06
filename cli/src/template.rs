@@ -2,7 +2,6 @@
 //! lists, read from the mietc GitHub repo or from `MIETC_TEMPLATE_URL`.
 
 use std::path::PathBuf;
-use std::time::Duration;
 
 use serde::Deserialize;
 
@@ -59,7 +58,7 @@ impl Source {
     /// One file, `rel` relative to the template root (`/` separators). Errors name the URL or path.
     pub fn read(&self, rel: &str) -> Result<Vec<u8>, String> {
         match self {
-            Source::Url(base) => http_get(&format!("{base}{rel}"), HTTP_TIMEOUT),
+            Source::Url(base) => crate::http::get(&format!("{base}{rel}"), crate::http::TIMEOUT).map_err(|e| e.msg),
             Source::Dir(dir) => {
                 let path = dir.join(safe_rel_path(rel)?);
                 std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
@@ -73,18 +72,6 @@ impl Source {
             .map_err(|e| format!("{}: invalid template index: {e}", self.describe()))?;
         Ok(index.templates)
     }
-}
-
-/// A stalled connection (captive portal, dropped packets) must not hang `init`.
-const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
-
-fn http_get(url: &str, timeout: Duration) -> Result<Vec<u8>, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(timeout)).build().into();
-    let mut resp = agent.get(url).call().map_err(|e| match e {
-        ureq::Error::StatusCode(code) => format!("{url}: HTTP {code}"),
-        e => format!("{url}: {e}"),
-    })?;
-    resp.body_mut().read_to_vec().map_err(|e| format!("{url}: {e}"))
 }
 
 pub fn find<'a>(index: &'a [TemplateInfo], name: &str) -> Result<&'a TemplateInfo, String> {
@@ -191,32 +178,13 @@ mod tests {
         assert!(matches!(Source::parse("/some/dir"), Source::Dir(_)));
     }
 
-    /// A one-thread HTTP server on 127.0.0.1: `index.json` and `a/x` exist, all else 404.
-    /// With `hang`, it accepts connections and never answers.
     fn serve(hang: bool) -> String {
-        use std::io::{Read, Write};
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap();
-        std::thread::spawn(move || {
-            let mut held = Vec::new();
-            for mut conn in listener.incoming().flatten() {
-                if hang {
-                    held.push(conn);
-                    continue;
-                }
-                let mut buf = [0u8; 4096];
-                let n = conn.read(&mut buf).unwrap_or(0);
-                let req = String::from_utf8_lossy(&buf[..n]).to_string();
-                let path = req.split_whitespace().nth(1).unwrap_or("").to_string();
-                let (status, body) = match path.as_str() {
-                    "/t/index.json" => ("200 OK", r#"{"templates":[{"name":"a","description":"d","min_mietc":"0.2.0","files":["x"]}]}"#),
-                    "/t/a/x" => ("200 OK", "hello"),
-                    _ => ("404 Not Found", "nope"),
-                };
-                let _ = write!(conn, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
-            }
-        });
-        format!("http://{addr}/t")
+        let index = r#"{"templates":[{"name":"a","description":"d","min_mietc":"0.2.0","files":["x"]}]}"#;
+        let routes = vec![
+            ("/t/index.json".to_string(), 200, index.as_bytes().to_vec()),
+            ("/t/a/x".to_string(), 200, b"hello".to_vec()),
+        ];
+        format!("{}/t", crate::http::fake::serve(routes, hang).base)
     }
 
     #[test]
@@ -232,7 +200,7 @@ mod tests {
     fn url_source_times_out() {
         let base = serve(true);
         let start = std::time::Instant::now();
-        let e = http_get(&format!("{base}/index.json"), std::time::Duration::from_secs(1)).unwrap_err();
+        let e = crate::http::get(&format!("{base}/index.json"), std::time::Duration::from_secs(1)).unwrap_err().msg;
         assert!(start.elapsed() < std::time::Duration::from_secs(5), "took {:?}", start.elapsed());
         assert!(e.contains("/t/index.json"), "{e}");
     }
