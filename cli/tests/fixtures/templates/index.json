@@ -1,0 +1,22 @@
+{
+  "templates": [
+    {
+      "name": "tiny",
+      "description": "A + B fixture",
+      "min_mietc": "0.2.0",
+      "files": ["config.json", "samples/sample_1.in", "samples/sample_1.out", "scorer.cpp", "solution.cpp", "spec.cpp", "verifier.py"]
+    },
+    {
+      "name": "future",
+      "description": "Needs a newer mietc",
+      "min_mietc": "99.0.0",
+      "files": ["config.json"]
+    },
+    {
+      "name": "broken",
+      "description": "Lists a file that does not exist",
+      "min_mietc": "0.2.0",
+      "files": ["config.json", "missing.cpp"]
+    }
+  ]
+}

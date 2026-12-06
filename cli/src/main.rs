@@ -38,8 +38,17 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Create a new problem folder
-    Init { slug: String },
+    /// Create a new problem folder (empty, or from a template with -t)
+    Init {
+        #[arg(required_unless_present = "list")]
+        slug: Option<String>,
+        /// Start from a complete example problem, downloaded from the mietc repo
+        #[arg(short = 't', long)]
+        template: Option<String>,
+        /// List the available templates
+        #[arg(long, conflicts_with_all = ["slug", "template"])]
+        list: bool,
+    },
     /// Compile spec, solutions, scorer and communicator
     Compile {
         /// all | spec | solution | scorer | communicator | solutions
@@ -117,9 +126,15 @@ fn run(cli: Cli) -> Result<u8, String> {
             let ctx = open(&path, cli.jobs)?;
             grade::grade_one(&ctx.problem, &ctx.cfg, &painter, solution.as_deref())
         }
-        Command::Init { slug } => {
+        Command::Init { slug, template, list } => {
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-            init::init(&cwd, &slug)?;
+            let src = template::Source::from_env();
+            match (slug, template) {
+                _ if list => init::list(&src)?,
+                (Some(slug), Some(name)) => init::init_template(&cwd, &slug, &name, &src)?,
+                (Some(slug), None) => init::init(&cwd, &slug)?,
+                (None, _) => unreachable!("clap requires a slug unless --list"),
+            }
             Ok(0)
         }
         Command::Verify { path } => {
