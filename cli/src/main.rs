@@ -12,6 +12,7 @@ mod problem;
 mod runner;
 mod scoring;
 mod sync;
+mod template;
 mod toolchain;
 mod verdict;
 mod verify;
