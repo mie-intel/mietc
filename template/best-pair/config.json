@@ -1,0 +1,26 @@
+{
+  "code": "B",
+  "title": "Best Pair",
+  "memory_limit_mb": 64,
+  "time_limit_ms": 1000,
+  "sample_cases": 1,
+  "solutions": [
+    {
+      "filename": "ac/sort.cpp",
+      "verdict": "ACCEPTED"
+    },
+    {
+      "filename": "tle/naive.cpp",
+      "verdict": "TIME_LIMIT_EXCEEDED"
+    },
+    {
+      "filename": "wa/overflow.cpp",
+      "verdict": "WRONG_ANSWER"
+    },
+    {
+      "filename": "wa/two-largest.cpp",
+      "verdict": "WRONG_ANSWER"
+    }
+  ],
+  "executable_name": "best-pair"
+}

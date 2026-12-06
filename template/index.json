@@ -16,6 +16,25 @@
         "spec.cpp",
         "verifier.py"
       ]
+    },
+    {
+      "name": "best-pair",
+      "description": "Max product of a pair: negatives, 64-bit overflow, O(N^2) TLE",
+      "min_mietc": "0.2.0",
+      "files": [
+        "config.json",
+        "description.tex",
+        "samples/sample_1.in",
+        "samples/sample_1.out",
+        "scorer.cpp",
+        "solution.cpp",
+        "solutions/ac/sort.cpp",
+        "solutions/tle/naive.cpp",
+        "solutions/wa/overflow.cpp",
+        "solutions/wa/two-largest.cpp",
+        "spec.cpp",
+        "verifier.py"
+      ]
     }
   ]
 }
