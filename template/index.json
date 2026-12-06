@@ -1,3 +1,21 @@
 {
-  "templates": []
+  "templates": [
+    {
+      "name": "aplusb",
+      "description": "A + B: the smallest complete problem; WA on 32-bit overflow",
+      "min_mietc": "0.2.0",
+      "files": [
+        "config.json",
+        "description.tex",
+        "samples/sample_1.in",
+        "samples/sample_1.out",
+        "scorer.cpp",
+        "solution.cpp",
+        "solutions/ac/python.py",
+        "solutions/wa/int-overflow.cpp",
+        "spec.cpp",
+        "verifier.py"
+      ]
+    }
+  ]
 }

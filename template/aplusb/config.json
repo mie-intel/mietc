@@ -1,0 +1,18 @@
+{
+  "code": "A",
+  "title": "A Plus B",
+  "memory_limit_mb": 256,
+  "time_limit_ms": 1000,
+  "sample_cases": 1,
+  "solutions": [
+    {
+      "filename": "ac/python.py",
+      "verdict": "ACCEPTED"
+    },
+    {
+      "filename": "wa/int-overflow.cpp",
+      "verdict": "WRONG_ANSWER"
+    }
+  ],
+  "executable_name": "aplusb"
+}
