@@ -280,10 +280,13 @@ h1#_top,
 	text-decoration-color: currentColor;
 }
 
+/* Inline code: a light tint, no border, so code-heavy sentences stay readable. */
 .sl-markdown-content code:not(pre code) {
-	border-radius: 0.3rem;
+	border-radius: 0.25rem;
 	font-size: 0.85em;
-	border: 1px solid var(--sl-color-hairline-light);
+	padding: 0.05em 0.3em;
+	border: 0;
+	background-color: color-mix(in srgb, var(--sl-color-bg-inline-code) 60%, transparent);
 }
 
 .sl-markdown-content strong {
@@ -337,6 +340,33 @@ h1#_top,
 .pagination-links a:hover {
 	border-color: var(--sl-color-accent);
 	transform: translateY(-1px);
+}
+/* "Previous"/"Next" as a small label; the page title at body size, so a long
+   title doesn't dwarf the page's own headings. */
+.pagination-links a > span {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-3);
+	line-height: 1.6;
+}
+.pagination-links a .link-title {
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--sl-color-white);
+}
+
+/* Note asides in the accent color instead of Starlight's blue. */
+.sl-markdown-content .starlight-aside--note {
+	--sl-color-asides-text-accent: var(--sl-color-accent-high);
+	--sl-color-asides-border: var(--sl-color-accent);
+	background-color: var(--sl-color-accent-low);
+}
+:root[data-theme='light'] .sl-markdown-content .starlight-aside--note {
+	--sl-color-asides-text-accent: var(--sl-color-accent);
 }
 
 /* Code blocks: border warms to the accent on hover. */

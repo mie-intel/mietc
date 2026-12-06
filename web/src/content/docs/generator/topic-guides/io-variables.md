@@ -10,7 +10,7 @@ sidebar:
 
 we will have three input variables: `int N`, `int K`, and `vector<int> A`.
 
-Input variables are the **basic units** of computation in TCFrame. For example, they are manipulated in three different places:
+Input variables are the basic units of a spec. For example, they are manipulated in three different places:
 
 - [Input format definition](/generator/topic-guides/io-formats/) in problem spec. It determines the layout of test case input files.
 - [Constraint definitions](/generator/topic-guides/constraints/) in problem spec. They determine whether the values of input variables are valid.
@@ -34,18 +34,10 @@ protected:
 
 ## Supported I/O variable types
 
-TCFrame supports three types of I/O variables as follows.
+An I/O variable can have one of three types:
 
-- **Scalar**
-  
-  Variables of built-in integral types (`int`, `long long`, `char`, etc.), built-in floating-point types (`float`, `double`), and `std::string`.
+- Scalar: variables of built-in integral types (`int`, `long long`, `char`, etc.), built-in floating-point types (`float`, `double`), and `std::string`.
+- Vector: `std::vector<T>`, where `T` is a scalar type as defined above.
+- Matrix: `std::vector<std::vector<T>>`, where `T` is a scalar type as defined above.
 
-- **Vector**
-  
-  `std::vector<T>`, where `T` is a scalar type as defined above.
-
-- **Matrix**
-  
-  `std::vector<std::vector<T>>`, where `T` is a scalar type as defined above.
-
-Other types are not supported as I/O variables. TCFrame prefers STL types whenever possible. For example, `char*` is not supported as strings. Also, regular arrays (`T[]`) and 2D arrays (`T[][]`) are not supported.
+Nothing else works as an I/O variable. Use the standard library types: `std::string` rather than `char*`, and vectors rather than arrays (`T[]`, `T[][]`).

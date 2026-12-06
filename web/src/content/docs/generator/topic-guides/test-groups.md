@@ -70,6 +70,6 @@ Each test case definition will be realized as a pair of input/output files, with
 
 ## Notes
 
-Although a test group may be assigned to several subtasks, TCFrame will produce the test case files according to their test group and test case number as defined above. It is up to the implementation of the grader on how to choose which test cases to grade for a subtask. For example, if your grader only accepts a set of test cases for each subtask, you can duplicate each test case for every subtask it is assigned to.
+Although a test group may be assigned to several subtasks, the generator produces the test case files according to their test group and test case number as defined above. It is up to the implementation of the grader on how to choose which test cases to grade for a subtask. For example, if your grader only accepts a set of test cases for each subtask, you can duplicate each test case for every subtask it is assigned to.
 
-For TCFrame's [local grading](/generator/topic-guides/grading/) feature, each test case will be executed only once. The result is shared for every subtask it is assigned to.
+When [grading](/guides/grading/), each test case runs only once. The result is shared for every subtask it is assigned to.

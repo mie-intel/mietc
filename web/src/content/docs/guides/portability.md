@@ -5,29 +5,24 @@ sidebar:
   order: 4
 ---
 
-Setters don't all use the same OS, and the judge runs Linux. Before compiling
-anything, mietc scans the source for code that would break somewhere else. It
-does this on every OS, so someone on Windows sees the Linux failure locally.
+Setters don't all use the same OS, and the judge runs Linux. Before compiling anything, mietc scans each source file for code that would break somewhere else. It does this on every OS, so a setter on Windows sees the Linux failure on their own machine.
 
-These are errors. The solution shows up as `CE (portability)`:
+Errors stop the file from compiling; it shows up as CE (portability):
 
-- include names with the wrong letter case, like `<Vector>` or
-  `<Bits/stdc++.h>` (Windows doesn't care, Linux does)
-- Windows-only headers and functions: `windows.h`, `conio.h`, `_getch`,
-  `__int64`, `scanf_s`, `#pragma comment`
-- Linux-only headers that MinGW doesn't ship, such as `sys/resource.h` and
-  `termios.h`, but only in `spec.cpp`, `scorer.cpp` and `communicator.cpp`,
-  since every setter has to compile those
-- Windows-only Python modules: `msvcrt`, `winreg`, `winsound`
+| Problem | Examples |
+|---|---|
+| Include names in the wrong case (Linux cares, Windows doesn't) | `<Vector>`, `<Bits/stdc++.h>` |
+| Windows-only headers and functions | `windows.h`, `conio.h`, `_getch`, `__int64`, `scanf_s`, `#pragma comment` |
+| Linux-only headers MinGW doesn't have, in the spec, scorer or communicator (every setter compiles those) | `sys/resource.h`, `termios.h` |
+| Windows-only Python modules | `msvcrt`, `winreg`, `winsound` |
 
-These are warnings:
+Warnings are shown but don't stop anything:
 
-- a plain `long`, which is 32 bits on Windows and 64 bits on Linux and macOS
-- `%I64d`, `system("pause")` and `fflush(stdin)`
+| Problem | Examples |
+|---|---|
+| A plain `long`: 32 bits on Windows, 64 bits on Linux and macOS | `long x;` |
+| Windows habits | `%I64d`, `system("pause")`, `fflush(stdin)` |
 
-Comments and string literals are ignored. To silence one line, end it with
-`// mietc: allow`. To hide all warnings, set `check.warnings: false` in
-[`mietc.yaml`](/guides/configuration/).
+Comments and string literals are ignored. To silence one line, end it with `// mietc: allow`. To hide all warnings, set `check.warnings: false` in [mietc.yaml](/guides/configuration/).
 
-Run `mietc check` to see every finding with its file and line. `grade` and
-`grade-alt` run the same check before compiling.
+`mietc check` lists every finding with its file and line. `grade` and `grade-alt` run the same check before they compile anything.

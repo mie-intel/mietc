@@ -124,20 +124,13 @@ The test cases end up in `tc/` next to the spec.
 
 ## Known gaps
 
-- Interactive problems don't work on Windows yet. The solution and the
-  communicator talk over file descriptors 3 and 4, which Windows doesn't have.
-  The fix is to use the protocol C++ tcframe documents: the communicator gets
-  the input file as `argv[1]`, talks to the solution over stdin/stdout and
-  prints `AC` or `WA` to stderr. Plain pipes work everywhere, and existing C++
-  tcframe communicators would work unchanged. It also fixes a bug: right now a
-  communicator that prints `WA` still gets the solution graded as AC.
-- Test coverage is thin. `tests/test_basic.py` has 28 tests, and 2 of them
-  currently fail.
+- `mietc gen`, `verify` and `grade` work with `spec.cpp` only for now. Run a `spec.py` with Python directly, as above.
+- Interactive problems don't work on Windows yet: the solution and the communicator talk over file descriptors 3 and 4, which Windows doesn't have.
 
 ## Changelog
 
 | Version | Changes |
 | --- | --- |
 | 0.1.2 | Solutions and scorers run the same way on Windows, Linux and macOS (`./solution` also finds `solution.exe` on Windows). A missing, non-executable or wrong-OS solution now stops with a clear error and a compile hint instead of failing every test case with exit code 127. Failed test cases show the solution's stderr. Crashes without a memory limit are reported by signal name (e.g. `SIGSEGV`) instead of "memory limit exceeded". |
-| 0.1.1 | Added this README. |
+| 0.1.1 | Documentation. |
 | 0.1.0 | Initial version. |

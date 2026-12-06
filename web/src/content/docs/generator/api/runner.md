@@ -4,76 +4,25 @@ sidebar:
   order: 5
 ---
 
-:::note[Using mietc]
-mietc runs the runner for you (`mietc gen`). This page documents the runner's own options, for use with plain tcframe.
-:::
-
-A runner is the compiled version of a spec file, and is capable of two things:
-
----
-
-## Test case generation
+The runner is your `spec.cpp` compiled together with tcframe. `mietc gen` builds it into `.mietc/build/runner` and runs it from the problem folder like this:
 
 ```bash
-./runner [options]
+.mietc/build/runner --solution="<model solution>" --scorer="<scorer>"
 ```
 
-- `--output=<dir>`
+For an interactive problem, `--communicator` takes the place of `--scorer`. You don't run it yourself; this page is for when you want to know what it accepts.
 
-    The output directory to which the test cases will be generated. Default: `tc`.
+## Generating test cases
 
-- `--solution=<command>`
+| Option | What it does | Default |
+|---|---|---|
+| `--output=<dir>` | Folder the test cases are written to | `tc` |
+| `--solution=<command>` | Command that produces the `.out` files | `./solution` |
+| `--scorer=<command>` | Scorer that checks the sample outputs in the spec | `./scorer` |
+| `--seed=<seed>` | Seed for `rnd` in the test spec | `0` |
 
-    The solution command to use for generating output files. Default: `./solution`.
+mietc never passes a seed, so the same spec always gives the same test data.
 
-- `--scorer=<command>`
+## Grading with plain tcframe
 
-    The custom scorer command to use for checking sample output strings in problem spec class. Default: `./scorer`.
-
-- `--seed=<seed>`
-
-    The seed for random number generator `rnd` in the test spec. Default: `0`.
-
----
-
-## Local grading
-
-```bash
-./runner grade [options]
-```
-
-- `--output=<dir>`
-
-    The output directory from which the generated test cases will be read. Default: `tc`.
-
-- `--solution=<command>`
-
-    The solution command to grade. Default: `./solution`.
-
-- `--scorer=<command>`
-
-    The custom scorer command to use. Default: `./scorer`.
-
-- `--communicator=<command>`
-
-    The communicator command to use. Default: `./communicator`.
-
-- `--time-limit=<time-limit-in-seconds>`
-
-    Overrides the time limit specified by `TimeLimit()` in grading config.
-
-- `--memory-limit=<memory-limit-in-megabytes>`
-
-    Overrides the memory limit specified by `MemoryLimit()` in grading config.
-
-- `--no-time-limit`
-
-    Unsets the time limit specified by `TimeLimit()` in grading config.
-
-- `--no-memory-limit`
-
-    Unsets the memory limit specified by `MemoryLimit()` in grading config.
-
-- `--brief`
-
-    Makes the output of the local grading concise by only showing the verdicts.
+`./runner grade` grades one solution with tcframe's own grader. mietc doesn't use it: [`mietc grade` and `mietc grade-alt`](/guides/grading/) take the limits from `config.json`, measure time and memory on every OS, and check expected verdicts. For completeness, the grader accepts `--solution`, `--scorer`, `--communicator` and `--output` as above, plus `--time-limit=<s>`, `--memory-limit=<mb>`, `--no-time-limit`, `--no-memory-limit` and `--brief`.

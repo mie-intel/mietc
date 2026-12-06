@@ -5,10 +5,7 @@ sidebar:
   order: 5
 ---
 
-`mietc.yaml` is optional. mietc reads the nearest one above the problem
-folder, then `<problem>/mietc.yaml`, then command-line flags. Each key
-overrides the one before, so a problem's own file only needs the keys it
-changes. Unknown keys are an error, to catch typos.
+`mietc.yaml` is optional. mietc reads the nearest one above the problem folder, then the one inside it, then the command-line flags. Each overrides the one before, so a problem's own file only needs the keys it changes. An unknown key is an error, which catches typos.
 
 Create the shared file next to your problem folders:
 
@@ -62,16 +59,15 @@ python:
 
 | Key | Default | Used for |
 |---|---|---|
-| `cpp.compiler` | `g++` (macOS: Homebrew's newest `g++-NN`) | C++ compiler, a name on `PATH` or a full path |
-| `cpp.solution.flags` | `[-std=gnu++20, -O2, -Wall, -pipe]` | `solution.cpp` and `solutions/`; match your judge |
-| `cpp.scorer.flags` | `[-std=c++23, -O1, -Wall, -pedantic]` | `scorer.cpp`, `communicator.cpp` |
-| `cpp.spec.flags` | `[-std=c++20, -O2]` | `spec.cpp` |
-| `c.compiler` | `gcc` (macOS: Homebrew's newest `gcc-NN`) | C compiler |
+| `cpp.compiler` | `g++` (macOS: Homebrew's newest `g++-NN`) | The C++ compiler: a name on your PATH or a full path |
+| `cpp.solution.flags` | `[-std=gnu++20, -O2, -Wall, -pipe]` | All solutions; match your judge |
+| `cpp.scorer.flags` | `[-std=c++23, -O1, -Wall, -pedantic]` | The scorer and the communicator |
+| `cpp.spec.flags` | `[-std=c++20, -O2]` | The generator |
+| `c.compiler` | `gcc` (macOS: Homebrew's newest `gcc-NN`) | The C compiler |
 | `c.solution.flags` | `[-std=gnu11, -O2, -Wall, -pipe, -lm]` | C solutions |
-| `python.command` | `python3` (Windows: `py`) | Python interpreter |
-| `python.time_multiplier` | `1` | time limit factor for Python solutions |
-| `grade.jobs` | half the CPU cores, at most 4 | solutions graded at once |
-| `check.warnings` | `true` | show portability warnings |
+| `python.command` | `python3` (Windows: `py`) | The Python interpreter |
+| `python.time_multiplier` | `1` | Time limit factor for Python solutions |
+| `grade.jobs` | half the CPU cores, at most 4 | Solutions graded at once |
+| `check.warnings` | `true` | Show portability warnings |
 
-Run `mietc config` in a problem folder to see the values in effect and which
-files they came from.
+Run `mietc config` in a problem folder to see the values in effect and the files they came from.

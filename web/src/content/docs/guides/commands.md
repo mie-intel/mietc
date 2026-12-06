@@ -5,35 +5,34 @@ sidebar:
   order: 2
 ---
 
-Commands work on the problem folder given as their last argument, or the
-current folder. `compile` and `grade` take it as `--path <folder>` instead,
-because their first argument is the target or the solution file.
+Each command works on the current folder, or on the problem folder you give as its last argument. `compile` and `grade` take it as `--path <folder>` instead, because their first argument is something else.
 
 | Command | What it does |
 |---|---|
-| `mietc init <slug>` | Create a new problem folder, plus a `mietc.yaml` if none is found above it. |
-| `mietc init <slug> -t <name>` | Create the folder from a complete [template](/guides/templates/) instead. Needs internet. |
+| `mietc init <slug>` | Create an empty problem folder, and a mietc.yaml if there's none above it. |
+| `mietc init <slug> -t <name>` | Create the folder from a complete [template](/guides/templates/). Needs internet. |
 | `mietc init --list` | List the templates. |
-| `mietc compile [target]` | Compile with the flags from `mietc.yaml`. `target` is `all` (default), `spec`, `solution`, `scorer`, `communicator` or `solutions`. Builds are cached. |
-| `mietc gen` | Build the generator from `spec.cpp`, write `tc/`, and check `samples/` against the model solution. Skipped when nothing changed. |
-| `mietc verify` | Run `verifier.py` on every sample and every input in `tc/`. |
-| `mietc grade [file]` | Grade one solution (default: the model) on every test and show each test's verdict, time and memory. |
-| `mietc grade-alt` | Grade the model and everything in `solutions/` and print one table. Exits with status 1 if any solution's verdict differs from the expected one. |
-| `mietc sync` | Add files in `solutions/` to `config.json`, using their folder or name, and report conflicts and missing files. |
-| `mietc check` | Run the [portability check](/guides/portability/) on every source. |
-| `mietc config` | Show the settings in effect, which `mietc.yaml` files they came from, the tools and their versions, and where the generator headers are. |
-| `mietc config --init` | Write a default, commented `mietc.yaml` into the current folder. |
-| `mietc update [version]` | Install the latest release, or the given version. Checks the download against the release's `SHA256SUMS`. Uses `apt` when mietc came from the `.deb`. |
+| `mietc compile [target]` | Compile everything, or just the spec, the model solution, the scorer, the communicator or the other solutions. Builds are cached. |
+| `mietc gen` | Build the generator, write the test data, and check the samples against the model solution. Does nothing if nothing changed. |
+| `mietc verify` | Run the verifier on every sample and every generated input. |
+| `mietc grade [file]` | Grade one solution (the model if you name none) and show each test's verdict, time and memory. |
+| `mietc grade-alt` | Grade the model and every other solution, and print one table. Exits with status 1 if any verdict is not the expected one. |
+| `mietc sync` | Add new solution files to config.json, and report conflicts and missing files. |
+| `mietc check` | Run the [portability check](/guides/portability/) on every source file. |
+| `mietc config` | Show the settings in effect, the mietc.yaml files they came from, and the tools and their versions. |
+| `mietc config --init` | Write a default mietc.yaml, with comments, into the current folder. |
+| `mietc update [version]` | Install the latest release, or the version you name. See [Updates](/updates/). |
 | `mietc update --check` | Show the installed and the latest version. |
 
 ## Options
 
-- `--color auto|always|never` controls colors. `NO_COLOR` is honoured too.
-- `--jobs N` sets how many solutions are graded at once.
-- `grade-alt --full` runs every test of every solution instead of stopping at
-  the first failure, and lists each test after the table.
+| Option | What it does |
+|---|---|
+| `--color auto\|always\|never` | When to use colors. `NO_COLOR` is respected too. |
+| `--jobs N` | How many solutions are graded at once. |
+| `grade-alt --full` | Run every test of every solution instead of stopping at the first failure, and list each test after the table. |
 
-## Reading `grade-alt`
+## Reading grade-alt
 
 ```text
 solution          expected  got           max time  max mem  status
@@ -43,11 +42,6 @@ tle/overflow.cpp  TLE       WA on tc_1_7  0.12s     12MB     MISMATCH
 time limit 1.0s · slowest AC 0.36s (2.8x headroom)
 ```
 
-`got` shows the first failing test. `max time` is CPU time, the largest over
-the tests that ran. The footer compares the slowest accepted solution with
-the time limit, and mietc prints a warning when an accepted solution uses
-more than half of the limit or a TLE solution finishes close to it. In a
-terminal, AC is green, WA red and everything else yellow.
+The "got" column shows the first test a solution failed. Max time is CPU time, the largest over the tests that ran. The last line compares the slowest accepted solution with the time limit, and mietc warns you when an accepted solution uses more than half of the limit or a TLE solution finishes close to it. In a terminal, AC is green, WA red and everything else yellow.
 
-Editor autocomplete for `#include <tcframe/spec.hpp>`: run `mietc config` and
-add the printed header folder to your editor's include path.
+For editor autocomplete in spec.cpp, run `mietc config` and add the header folder it prints to your editor's include path.

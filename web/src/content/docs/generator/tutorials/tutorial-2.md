@@ -4,7 +4,11 @@ sidebar:
   order: 2
 ---
 
-In this tutorial, you will learn how to write a generator for a more complicated problem, called **Minimum Spanning Tree** with test groups. We will focus on the general idea of using test groups in TCFrame.
+In this tutorial, you will learn how to write a generator for a more complicated problem, called **Minimum Spanning Tree** with test groups. We will focus on the general idea of using test groups in a spec.
+
+:::note
+`mietc init mst -t mst` gives you a finished [MST problem](https://github.com/mie-intel/mietc/tree/master/template/mst) to compare with. It differs a little from this tutorial: vertices are numbered from 1, there are no subtasks, and the limits are larger.
+:::
 
 Here is the complete problem statement:
 
@@ -561,4 +565,6 @@ private:
 };
 ```
 
-That's it! The complete source files for this tutorial can also be found [here](https://github.com/tcframe/tcframe-examples/tree/master/tutorials/2_minimum-spanning-tree).
+Generate and grade it the same way as in [Tutorial 1](/generator/tutorials/tutorial-1/#generating-and-grading): set the limits and the sample in config.json and samples/, then run `mietc gen` and `mietc grade-alt`. With test groups, the files are named after the group: minimum-spanning-tree_1_1, minimum-spanning-tree_1_2, and so on.
+
+That's it! For a finished MST problem, run `mietc init mst -t mst`, or read the [template](https://github.com/mie-intel/mietc/tree/master/template/mst) on GitHub. It isn't exactly this one: its vertices are numbered from 1, it has no subtasks, and its limits are larger (N up to 100,000, M up to 200,000). It comes with solutions that get AC (Kruskal and Prim), WA and TLE.

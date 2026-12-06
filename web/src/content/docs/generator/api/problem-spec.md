@@ -585,7 +585,7 @@ void StyleConfig() {
 virtual void GradingConfig() {}
 ```
 
-Defines the config for [local grading](/generator/topic-guides/grading/). The following methods are exposed:
+Declares time and memory limits for plain tcframe's grader. mietc ignores them and reads `time_limit_ms` and `memory_limit_mb` from `config.json` instead; see [Grading](/generator/topic-guides/grading/). The following methods are exposed:
 
 ---
 

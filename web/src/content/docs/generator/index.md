@@ -3,9 +3,11 @@ title: "Writing a generator"
 description: "Write a test case generator: input format, constraints and test cases."
 ---
 
-Generators in mietc use the API of [tcframe](https://github.com/ia-toki/tcframe), a C++ framework for generating test cases of competitive programming problems; mietc started as a fork of it. These pages are tcframe's documentation. This framework helps problem writers prepare test cases in a structured manner and ensures that the generated test cases are valid according to the specified constraints.
+A generator is a C++ file, `spec.cpp`, that describes a problem's input and output and lists its test cases. `mietc gen` compiles it, writes every test case into `tc/`, and refuses any case that breaks the constraints you wrote down.
 
-Example high-level usage:
+The API is [tcframe](https://github.com/ia-toki/tcframe)'s. mietc started as a fork of it, so a spec written for tcframe works here unchanged, and these pages started as tcframe's documentation.
+
+Here is the whole idea on A+B:
 
 1. Specify input/output variables.
     ```cpp
@@ -68,7 +70,7 @@ Example high-level usage:
     }
     ```
 
-1. Write and compile the official solution to this problem, using any programming language you wish. Of course, it is the infamous A+B problem.
+1. Write the model solution in `solution.cpp` (C, C++ and Python work too). mietc compiles it and runs it on every input to get the expected outputs.
     ```cpp
     #include <iostream>
     using namespace std;
@@ -80,57 +82,33 @@ Example high-level usage:
     }
     ```
 
-1. Run the generator. Actual test cases (`.in` and `.out` files) will be generated. Profit!
+1. Run `mietc gen`. The `.in` and `.out` files appear in `tc/`.
 
-1. If you ever specified an invalid test case, such as `CASE(A = 0, B = 1)`, you will get a nice error message:
+1. Write an invalid case, such as `CASE(A = 0, B = 1)`, and generation stops with the case and the constraint it breaks:
     ```text
-    sum_4: FAILED
-        Description: A = 0, B = 1
-        Reasons:
-        * Does not satisfy constraints, on:
+    aplusb_4  FAILED
+      A = 0, B = 1
+      * Does not satisfy constraints, on:
         - 1 <= A && A <= 1000
+    mietc: generation failed (1 of 4 test cases)
     ```
 
 
-## Features
-
-TCFrame supports:
+## What it covers
 
 - Batch and interactive problems.
-- ICPC-style problems and IOI-style problems with subtasks and points.
-- Multiple test cases per file.
-- Local grading against the generated test cases, with time and memory limits.
-- Simple random number generation helper.
+- ICPC-style problems, and IOI-style problems with subtasks and points.
+- Several test cases in one file, with a count on the first line.
+- A small random number generator, seeded so every run gives the same data.
 
-## Requirements
+Grading lives in mietc itself: [`mietc grade-alt`](/guides/grading/) runs every solution under the time and memory limits on Linux, macOS and Windows. For compilers and setup, see [Getting started](/getting-started/).
 
-TCFrame requires:
+## Why a generator
 
-- Linux, macOS or Windows (through mietc).
-- GCC which supports C++17 (on macOS, Homebrew's `gcc`: Apple's `g++` is clang).
+Hand-written test files are slow to make and easy to get wrong. A generator is one small file you can review and keep in git instead of a 20 MB zip, and when a constraint changes mid-development you edit one line and run `mietc gen` again.
 
-## Motivations
-
-**Why do we need test case generators?**
-
-- Writing test cases manually is error-prone and time-consuming.
-- To enable distributing the test cases as a single, small generator file. No need to send 20 MB of `testcases.zip` over email anymore.
-- During problem development, constraints often change. Using a generator, we can easily amend the constraints and rerun the generator when needed.
-
-**Why do we need a framework for that?**
-
-- Not everyone knows how to write a good test cases generator.
-- To avoid writing repetitive and boring tasks. For example: creating test case files with correct suffixes (`foo_1.in`, `foo_1.out`), running the official solution against the test case input files, etc.
-- To have a consistent format for generators, so that problem writers in a contest can better collaborate in writing test case generators.
+A framework on top of that saves the boring parts: naming files (`foo_1.in`, `foo_1.out`), running the model solution on every input, checking each case against the constraints. It also gives every problem in a contest the same shape, which makes it easier for setters to review each other's work.
 
 ## Credits
 
-TCFrame is based on a paper submitted to IOI conference in 2015: [Introducing tcframe: A Simple and Robust Test Cases Generation Framework](http://ioinformatics.org/oi/files/volume9.pdf#page=59), written by **Ashar Fuadi**.
-
-TCFrame was mainly inspired from [testlib](https://github.com/MikeMirzayanov/testlib), written by **Mike Mirzayanov** et al.
-
-## License
-
-TCFrame is released under MIT license.
-
-Source code can be found on https://github.com/ia-toki/tcframe.
+tcframe was written by Ashar Fuadi and described in a paper at the IOI conference in 2015: [Introducing tcframe: A Simple and Robust Test Cases Generation Framework](http://ioinformatics.org/oi/files/volume9.pdf#page=59). It was inspired by [testlib](https://github.com/MikeMirzayanov/testlib) by Mike Mirzayanov and others. Both tcframe and mietc are MIT-licensed; tcframe's source is at [ia-toki/tcframe](https://github.com/ia-toki/tcframe).

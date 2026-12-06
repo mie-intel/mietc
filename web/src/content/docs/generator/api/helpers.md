@@ -4,7 +4,7 @@ sidebar:
   order: 6
 ---
 
-TCFrame's [local grading](/generator/topic-guides/grading/) system allows the use of **helper** programs, which includes scorer and communicator programs. This is the format that complies with TCFrame's local grading system. If your grading system expects a different format, please adjust the helper programs before setting up the problem there.
+A problem can bring two kinds of helper programs: a scorer (`scorer.cpp`) that judges an output, and a communicator (`communicator.cpp`) that talks to the solution in an interactive problem. mietc compiles them with the `cpp.scorer.flags` from [`mietc.yaml`](/guides/configuration/) and runs them in both `mietc gen` and grading. Without a scorer, mietc compares whitespace-separated tokens.
 
 ## Scorer
 
@@ -122,11 +122,11 @@ int main(int argc, char* argv[]) {
 
 ## Verdict format
 
-A scorer and communicator should output the verdict of a test case in the following format:
+The first line a scorer prints (or, for a communicator, writes to stderr) is the verdict:
 
 |Verdict|Meaning|
 |-|-|
-|<pre>AC</pre>|The solution receives full points.|
-|<pre>WA</pre>|The solution receives zero points.|
-|<pre>OK<br/>X</pre>|The solution receives partial points, which is `X`.<br/>`X` can be a floating point.<br/>E.g.:<br/><pre>OK<br/>71</pre>|
-|<pre>OK<br/>P%</pre>|The solution receives partial points, which is `P`% of the full points.<br/>E.g.:<br/><pre>OK<br/>50%</pre>|
+|`AC`|The output is correct.|
+|`WA`|The output is wrong.|
+
+Anything else, or a helper that crashes, stops mietc with an error that names the test case. Plain tcframe also accepts partial points (`OK` followed by a score); mietc doesn't, because DOMjudge judges a test case as right or wrong.

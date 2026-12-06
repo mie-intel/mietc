@@ -1,0 +1,86 @@
+---
+title: Getting started
+description: Install mietc and prepare your first problem.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+
+## Install
+
+Download mietc from the [latest release](https://github.com/mie-intel/mietc/releases) for your OS, and install the compilers your problems use. mietc never installs a compiler for you. Generators are C++, so you need g++ in any case, plus gcc for C solutions and Python for the verifier and Python solutions.
+
+<Tabs syncKey="os">
+<TabItem label="Linux">
+
+On Debian or Ubuntu, download the .deb and install it with apt:
+
+```bash
+sudo apt install ./mietc_<version>_amd64.deb
+```
+
+Most distributions already have g++, gcc and python3; if not, `sudo apt install g++ python3`.
+
+</TabItem>
+<TabItem label="macOS">
+
+mietc runs on Apple Silicon. The g++ that comes with macOS is really clang, which has no `<bits/stdc++.h>`, so install GCC from [Homebrew](https://brew.sh). mietc finds Homebrew's g++-14 (or whichever version you have) by itself.
+
+```bash
+brew install gcc
+```
+
+Then download the macOS archive and put mietc on your PATH:
+
+```bash
+tar -xzf mietc-aarch64-apple-darwin.tar.gz
+xattr -d com.apple.quarantine mietc   # only if your browser downloaded it
+mv mietc /usr/local/bin/
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+Download the Windows zip and put mietc.exe in a folder on your PATH.
+
+For compilers, install MinGW-w64; [w64devkit](https://github.com/skeeto/w64devkit) works well and gives you g++ and gcc in one download. mietc runs Python as py, the launcher the python.org installer adds.
+
+</TabItem>
+</Tabs>
+
+There are no environment variables to set: the generator headers are built into mietc. From 0.2.0 on, `mietc update` installs new releases for you, and [Updates](/updates/) lists what changed in each.
+
+## Your first problem
+
+```bash
+mietc init my-problem
+cd my-problem
+```
+
+This creates a [problem folder](/guides/problem-folder/). Write the generator in spec.cpp (see [Writing a generator](/generator/)), the model solution in solution.cpp, and the input checker in verifier.py. Other solutions go in solutions/, in a folder named after the verdict they should get: ac, wa, tle or rte.
+
+If you'd rather start from a problem that already works, use a [template](/guides/templates/):
+
+```bash
+mietc init my-problem -t best-pair
+```
+
+Then:
+
+```bash
+mietc gen        # build the generator, write tc/, check the samples
+mietc verify     # run verifier.py on every input
+mietc grade-alt  # grade every solution against its expected verdict
+```
+
+`grade-alt` prints one row per solution and exits with status 1 if any of them gets a verdict it shouldn't. [Commands](/guides/commands/) has the rest.
+
+## Sharing settings
+
+Compiler flags and other settings live in mietc.yaml. Create one next to your problem folders so they all share it:
+
+```bash
+mietc config --init
+```
+
+See [Configuration](/guides/configuration/).

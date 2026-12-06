@@ -4,9 +4,9 @@ sidebar:
   order: 9
 ---
 
-TCFrame supports ICPC-style test cases, where there are multiple test cases in a single file, which preceded by a single line containing the test case count.
+ICPC-style problems often put several test cases in one file, preceded by a line with the number of test cases.
 
-The following is how TCFrame will combine multiple test cases into individual files:
+This is how the cases are combined into files:
 
 - All sample test cases in `SampleTestCaseX()` methods will be combined into `<slug>_sample.{in,out}`.
 - All test cases in `TestCases()` method will be combined into `<slug>.{in,out}`.

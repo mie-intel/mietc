@@ -59,15 +59,37 @@ We will tackle each step in more details below.
 
 :::note
 
-The complete source files for this tutorial can also be found [here](https://github.com/tcframe/tcframe-examples/tree/master/tutorials/1_best-pair).
+A finished version of this problem is a [mietc template](https://github.com/mie-intel/mietc/tree/master/template/best-pair). Run `mietc init best-pair -t best-pair` to get it, with solutions that get AC, WA and TLE so you can see `mietc grade-alt` catch each mistake.
 
 :::
 
 ## Preparing problem package
 
-First, we need to come up with a slug for this problem. Let's call it `best-pair`.
+First, we need a slug for this problem: its codename, which also names the folder and the test case files. Let's call it `best-pair`, and let mietc create the folder:
 
-Now, create a directory `best-pair` in your system. For example, create it in your home directory (`~/best-pair`). We will then store all files related to this problem there.
+```bash
+mietc init best-pair
+cd best-pair
+```
+
+This gives you a [problem folder](/guides/problem-folder/) with an empty spec, an empty solution and the other files mietc expects. Two of them need the problem's details before anything runs. In config.json, set the limits and the number of samples:
+
+```json
+"time_limit_ms": 1000,
+"memory_limit_mb": 64,
+"sample_cases": 1,
+```
+
+Then put the sample from the statement in samples/ (and delete sample_2):
+
+```text title="samples/sample_1.in"
+4
+4 -2 3 1
+```
+
+```text title="samples/sample_1.out"
+12
+```
 
 ## Writing solution
 
@@ -452,4 +474,22 @@ private:
 };
 ```
 
-That's it! The complete source files for this tutorial can also be found [here](https://github.com/tcframe/tcframe-examples/tree/master/tutorials/1_best-pair).
+## Generating and grading
+
+Generate the test data:
+
+```bash
+mietc gen
+```
+
+mietc compiles the spec and the solution, writes every test case into tc/ (best-pair_sample_1, best-pair_1, best-pair_2, and so on), and checks that the solution's answer to the sample matches samples/sample_1.out. If a test case breaks a constraint, it stops and tells you which one and why.
+
+To try a wrong solution, save it as solutions/wa/two-largest.cpp, for example one that multiplies the two largest numbers and forgets about negatives. Then:
+
+```bash
+mietc grade-alt
+```
+
+The table shows your model solution passing and the wrong one getting WA, on the first test that catches it. If a wrong solution ever passes, your test cases have a hole.
+
+That's it! To compare with a finished version, run `mietc init best-pair -t best-pair`, or read the [template](https://github.com/mie-intel/mietc/tree/master/template/best-pair) on GitHub.

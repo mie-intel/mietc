@@ -51,7 +51,7 @@ This also applies to even more complex predicates, such as "It is guaranteed tha
 
 ## Using built-in validators
 
-To simplify constraint specifications, TCFrame provides built-in [validators](/generator/api/validators/core/). For example:
+For common checks there are built-in [validators](/generator/api/validators/core/). For example:
 
 - `CONS(1 <= A && A <= 1000)` can be rewritten as `CONS(valueOf(A).isBetween(1, 1000))`
 - `CONS(eachElementBetween(A, 1, 1000))` and the `eachElementBetween()` function can be rewritten as `CONS(eachElementOf(A).isBetween(1, 1000))`.

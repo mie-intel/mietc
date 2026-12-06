@@ -46,19 +46,12 @@ There are two categories of I/O segments: raw segments and tokenized segments.
 
 These segments do not do any special formatting to the value of the variables; they will print/parse them as-is.
 
-- **Empty line**
-
-  Specified by the macro `EMPTY_LINE()`. Represents a single, empty line.
-
-- **Raw line**
-
-  Specified by the macro `RAW_LINE(...)`. Represent a line of the string given as the only argument. The argument must be of `std::string` type.
+- Empty line: specified by the macro `EMPTY_LINE()`. Represents a single, empty line.
+- Raw line: specified by the macro `RAW_LINE(...)`. Represent a line of the string given as the only argument. The argument must be of `std::string` type.
 
   For example: "... the next line consists of a sentence containing arbitrary printable ASCII characters **S**" can be specified by  `RAW_LINE(S)` (where `S` is a string).
 
-- **Multiple raw lines**
-
-  Specified by the macro `RAW_LINES(...) % SIZE(<size>)`. Represent lines of string given as the only argument. The argument must be of `std::vector<std::string>` type.
+- Multiple raw lines: specified by the macro `RAW_LINES(...) % SIZE(<size>)`. Represent lines of string given as the only argument. The argument must be of `std::vector<std::string>` type.
 
   For example: "... each of the next N lines consists of a sentence containing arbitrary printable ASCII characters **S**" can be specified by  `RAW_LINES(S) % SIZE(N)` (where `S` is a vector of strings).
 
@@ -74,9 +67,7 @@ In tokenized segments, string variables cannot have whitespaces. For example, `h
 
 :::
 
-- **Single line**
-
-  Specified by the macro `LINE(...)`. Represents space-separated values in a single line.
+- Single line: specified by the macro `LINE(...)`. Represents space-separated values in a single line.
 
   The macro accepts one or more I/O variables as arguments. The value of the variables will be space-separated. For example: "... the first line consists of two space-separated integers **N** and **M**" can be specified by `LINE(N, M)`.
 
@@ -86,9 +77,7 @@ In tokenized segments, string variables cannot have whitespaces. For example, `h
 
   Lastly, you can specify a vector without fixed size, as long as it is the last argument. For example: "... the input consists an integer **X** followed by space-separated integers" can be specified by `LINE(X, A)` (where `A` is a vector).
 
-- **Multiple lines**
-
-  Specified by the macro `LINES(...) % SIZE(<size>)`. Represents multiple lines, each containing an element of a vector given as the argument.
+- Multiple lines: specified by the macro `LINES(...) % SIZE(<size>)`. Represents multiple lines, each containing an element of a vector given as the argument.
 
   For example: "... each of the next **N** lines contains an integer **X**[i]" can be specified by `LINES(X) % SIZE(N)`.
 
@@ -98,9 +87,7 @@ In tokenized segments, string variables cannot have whitespaces. For example, `h
 
   Lastly, the size can also be omitted, as long as this is the last segment.
 
-- **Grid**
-
-  Specified by the macro `GRID(...) % SIZE(<row>, <column>)`. Represents a grid containing elements of a matrix given as the only argument, laid out in a grid.
+- Grid: specified by the macro `GRID(...) % SIZE(<row>, <column>)`. Represents a grid containing elements of a matrix given as the only argument, laid out in a grid.
 
   For example: "... each fo the next **R** lines contain **C** integers **G**[i][j]" can be specified by `GRID(G) % SIZE(R, C)`.
 
@@ -162,12 +149,8 @@ void OutputFormat2() {
 
 Unfortunately, the following are not supported (yet):
 
-- **Constants in I/O segments**
-
-  For example: "... the first line will always consist of the string `BEGIN`." Everything must be wrapped in variables.
+- Constants in I/O segments: for example: "... the first line will always consist of the string `BEGIN`." Everything must be wrapped in variables.
 
   As a workaround, just create an input variable and initialize it to `BEGIN`.
 
-- **Complex conditional I/O format that can't be handled by jagged vectors/raw line(s)**
-
-  As a workaround, if you have a very complex output format, you can just omit the methods `OutputFormat()`/`OutputFormatX()` altogether and your solution's output won't be checked at all for validity.
+- Complex conditional I/O format that can't be handled by jagged vectors/raw line(s): as a workaround, if you have a very complex output format, you can just omit the methods `OutputFormat()`/`OutputFormatX()` altogether and your solution's output won't be checked at all for validity.

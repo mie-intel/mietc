@@ -1,14 +1,10 @@
 ---
-title: "Spec and runner"
+title: "Spec file"
 sidebar:
   order: 2
 ---
 
-:::note[Using mietc]
-With mietc you don't build or run the runner yourself: `mietc gen` compiles `spec.cpp` and generates `tc/`. The commands below are what plain tcframe uses.
-:::
-
-The core activity when preparing test cases using TCFrame is writing spec files. A spec file, along with a reference solution program and optionally some evaluator helper files, completely define the test cases of a single problem. A spec file is compilable into a single executable called **runner program**, which generates the test cases when executed.
+Most of the work of preparing test data is writing the spec file. Together with the model solution (and a scorer or communicator, if the problem has one), it defines every test case of the problem.
 
 To write a spec file, create a C++ source file called `spec.cpp` in the problem package directory, and include the following header:
 
@@ -16,7 +12,7 @@ To write a spec file, create a C++ source file called `spec.cpp` in the problem 
 #include <tcframe/spec.hpp>
 ```
 
-Every component of TCFrame falls under `tcframe` namespace, so you might want to import it for convenience:
+Everything lives in the `tcframe` namespace, so import it:
 
 ```cpp
 using namespace tcframe;
@@ -28,7 +24,7 @@ In this file, you will be writing two classes: `ProblemSpec` and `TestSpec`.
 
 A **problem spec** is a formal representation of a problem statement/description. It is the first step and the source of truth of the entire preparation of a problem. Once a problem spec is finalized, the corresponding test spec and a reference solution can then be developed.
 
-In TCFrame, a problem spec is implemented as a class called `ProblemSpec` that inherits `tcframe::BaseProblemSpec`.
+The problem spec is a class called `ProblemSpec` that inherits `BaseProblemSpec`.
 
 ```cpp
 class ProblemSpec : public BaseProblemSpec {
@@ -39,28 +35,17 @@ protected:
 
 All members of this class must go into the **protected** section, except for private helper methods.
 
-- **[IO variables](/generator/topic-guides/io-variables/)**
-
-    Member variables which compose the I/O formats.
-
-- **[I/O formats](/generator/topic-guides/io-formats/)**
-
-    How I/O variables are arranged in actual test case files.
-
-- **[Constraints](/generator/topic-guides/constraints/)**
-
-    Conditions that I/O variables must satisfy.
-
-- **[Subtasks](/generator/topic-guides/subtasks/)**
-
-    Set of constraints in subproblems.
+- [I/O variables](/generator/topic-guides/io-variables/): member variables which compose the I/O formats.
+- [I/O formats](/generator/topic-guides/io-formats/): how I/O variables are arranged in actual test case files.
+- [Constraints](/generator/topic-guides/constraints/): conditions that I/O variables must satisfy.
+- [Subtasks](/generator/topic-guides/subtasks/): set of constraints in subproblems.
 
 
 ## Test spec
 
 A **test spec** defines the actual test cases for a particular problem spec. For problems with subtasks, it also defines how the test cases are distributed to the subtasks.
 
-In TCFrame, a problem spec is implemented as a class called `TestSpec` that inherits `tcframe::BaseTestSpec<T>`, where `T` is the problem spec class (which should be `ProblemSpec`).
+The test spec is a class called `TestSpec` that inherits `BaseTestSpec<ProblemSpec>`.
 
 ```cpp
 class TestSpec : public BaseTestSpec<ProblemSpec> {
@@ -71,40 +56,11 @@ protected:
 
 All members of this class must go in the **protected** section, except for private helper methods.
 
-- **[Test cases](/generator/topic-guides/test-cases/)**
+- [Test cases](/generator/topic-guides/test-cases/): particular set of values of input variables.
+- [Test groups](/generator/topic-guides/test-groups/): set of test cases which conform to the same set of subtasks.
 
-    Particular set of values of input variables.
+## Building and running it
 
-- **[Test groups](/generator/topic-guides/test-groups/)**
+`mietc gen` compiles `spec.cpp` together with the tcframe headers built into mietc, using the `cpp.spec.flags` from your [`mietc.yaml`](/guides/configuration/) (C++20 with `-O2` by default). The result is a small program called the runner, kept in `.mietc/build/runner`. mietc then runs it to write `tc/`, with your model solution producing the outputs.
 
-    Set of test cases which conform to the same set of subtasks
-
-## Compiling spec file
-
-You must have **g++** at least version 4.8 to compile a spec file.
-
-A spec file is compiled into a runner program using the following TCFrame command:
-
-```bash
-tcframe build
-```
-
-The above command will compile `spec.cpp` into an executable `runner` program in the problem package directory.
-
-It is also possible to specify additional compilation flags, by setting the `$TCFRAME_CXX_FLAGS` environment variable. For example:
-
-```bash
-export TCFRAME_CXX_FLAGS="-Wall -O2"
-```
-
-## Runner program
-
-A runner program is an ordinary executable program. By executing the runner program, the test cases will be generated. By default, the produced test cases will be output to `tc` directory inside problem package directory.
-
-```bash
-./runner
-```
-
-See the [API reference](/generator/api/) for more details on supported command-line options, such as specifying which solution to run for producing the output files.
-
-A runner program can also be used for performing [local grading](/generator/topic-guides/grading/).
+You never need to build or start the runner yourself. If you want to know what it accepts, the [runner reference](/generator/api/runner/) lists its options.

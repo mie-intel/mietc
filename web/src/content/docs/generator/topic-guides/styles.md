@@ -4,7 +4,7 @@ sidebar:
   order: 10
 ---
 
-The `StyleConfig()` method of the problem spec class can be used to specify how the generated test cases will be configured in the grading system.
+`StyleConfig()` in the problem spec says how the problem is judged: by comparing output, with a custom scorer, or interactively.
 
 ```cpp
 void StyleConfig() {
@@ -12,7 +12,7 @@ void StyleConfig() {
 }
 ```
 
-Here are the possible options.
+The options:
 
 ## `NoOutput()`
 
@@ -34,17 +34,7 @@ void StyleConfig() {
 ```
 
 :::note
-
-If the scorer needs test case output files (i.e. the `NoOutput()` option is not called), then the scorer is used during test case generation. It will be used to validate the sample test case outputs which are defined in the problem spec.
-
-In this case, you will need to compile the scorer program prior to running `./runner` to generate the test cases. If the compiled scorer executable is not `./scorer`, you need to pass the command to `./runner` via the `--scorer` option, e.g.
-
-```bash
-./runner --scorer=./my_custom_scorer
-```
-
-Scorer will also be used during [local grading](/generator/topic-guides/grading/).
-
+Put the scorer in `scorer.cpp`; mietc compiles it and uses it everywhere. During `mietc gen` it checks your sample outputs (unless `NoOutput()` is set), and during [grading](/guides/grading/) it judges every solution.
 :::
 
 ## `InteractiveEvaluator()`
@@ -63,7 +53,5 @@ void StyleConfig() {
 ```
 
 :::note
-
-Communicator is **not** used during test case generation at all. It will be used only during [local grading](/generator/topic-guides/grading/).
-
+Put the communicator in `communicator.cpp` and set `"interactive": true` in `config.json`. mietc doesn't need it to generate test cases, only to [grade](/guides/grading/) solutions.
 :::

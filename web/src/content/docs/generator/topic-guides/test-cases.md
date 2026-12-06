@@ -158,7 +158,7 @@ Each sample test case will be realized as a pair of input/output files, with the
 
 ## Random number generator
 
-TCFrame provides a simple random number generator object, `tcframe::rnd`. For example, you can use it to generate a random array: `CASE(N = 100, randomArray())` where `randomArray()` is defined as follows.
+For random data there is `rnd`, a random number generator. For example, you can use it to generate a random array: `CASE(N = 100, randomArray())` where `randomArray()` is defined as follows.
 
 ```cpp
 void randomArray() {
@@ -178,7 +178,7 @@ This section only applies to official test cases. It is not applicable to sample
 
 :::
 
-TCFrame declares two methods that you can implement in the test spec class: `BeforeTestCase()` and `AfterTestCase()` to hook up additional logic to run during a test case generation. For each test case, the following things will happen in order:
+The test spec has two methods you can implement, `BeforeTestCase()` and `AfterTestCase()` to hook up additional logic to run during a test case generation. For each test case, the following things will happen in order:
 
 1. `BeforeTestCase()` is executed.
 1. The assignments/method calls inside `CASE()` are executed.

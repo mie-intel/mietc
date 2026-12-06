@@ -4,26 +4,18 @@ sidebar:
   order: 1
 ---
 
-A problem package is the unit of work in TCFrame that defines a problem and its test data. It is a directory that consists of all files related to the problem, particularly a spec file and one or more solution files. It is identified by a unique name called **slug**.
+A problem package is the folder that holds one problem: its spec, its solutions, and the files mietc needs to grade them. In mietc it is simply the [problem folder](/guides/problem-folder/) that `mietc init` creates.
 
 ## Slug
 
-A slug can be considered as the codename of a problem. For example, if your problem name is "Counting Tree", the slug could be `tree` or `counting-tree` or whatever you like, as long as it consists of one or more characters `a`-`z`, `A`-`Z`, `0`-`9`, and `-`. The produced test case files will have the slug as the prefix, for example: `tree_1.in`.
+The slug is the problem's codename, taken from the folder's name. If the folder is `my-contest/tree/`, the slug is `tree`, and every test case file starts with it: `tree_1.in`, `tree_1.out`. A slug may use the letters `a`-`z` and `A`-`Z`, digits and `-`.
 
-The slug will be taken from the name of the problem package's directory. For example, if your problem package directory is `/home/fushar/my-contest/tree/`, then the slug would be `tree`.
+Anything before an underscore is left out, so you can number folders without changing the slug. For the third problem of a contest, `my-contest/c_tree/` still gives the slug `tree`.
 
-It is also possible to prepend the slug with some metadata string, separated by an underscore (`_`). For example, if `tree` if your third problem in your contest, you might want to call your problem package directory `/home/fushar/my-contest/c_tree/`. In this case, the slug would be still `tree`.
+## What goes in it
 
-## Components of a problem package
+- The [spec file](/generator/topic-guides/spec/), `spec.cpp`: the problem's formal description and its test cases.
+- The model solution, `solution.cpp` (or `.c`, `.py`), and other solutions in `solutions/`.
+- Optional [helpers](/generator/topic-guides/styles/): a custom scorer or a communicator.
 
-- **[Spec file](/generator/topic-guides/spec/)**
-
-    The formal specification of the problem.
-
-- **Solution files**
-
-    A reference solution and one or more alternate solutions to the problem.
-
-- **[Evaluator helper files](/generator/topic-guides/styles/)**
-
-    Optional, e.g. custom scorer and communicator.
+[Problem folder](/guides/problem-folder/) lists every file mietc reads.
