@@ -150,7 +150,10 @@ public:
 
 private:
     static void runCommand(const string& command) {
-        system(command.c_str());
+        // rm/mkdir failures surface later when files are opened; the check
+        // only keeps glibc's warn_unused_result quiet ((void) doesn't).
+        if (system(command.c_str()) != 0) {
+        }
     }
 #endif
 };
