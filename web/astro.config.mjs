@@ -55,6 +55,7 @@ export default defineConfig({
 						{ label: 'Python generators', slug: 'generator/python' },
 					],
 				},
+				{ label: 'Updates', items: [{ autogenerate: { directory: 'updates' } }] },
 			],
 		}),
 	],

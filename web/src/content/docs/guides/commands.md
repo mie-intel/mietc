@@ -23,6 +23,8 @@ because their first argument is the target or the solution file.
 | `mietc check` | Run the [portability check](/guides/portability/) on every source. |
 | `mietc config` | Show the settings in effect, which `mietc.yaml` files they came from, the tools and their versions, and where the generator headers are. |
 | `mietc config --init` | Write a default, commented `mietc.yaml` into the current folder. |
+| `mietc update [version]` | Install the latest release, or the given version. Checks the download against the release's `SHA256SUMS`. Uses `apt` when mietc came from the `.deb`. |
+| `mietc update --check` | Show the installed and the latest version. |
 
 ## Options
 

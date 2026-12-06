@@ -20,6 +20,9 @@ C++ (on Windows, MinGW-w64; [w64devkit](https://github.com/skeeto/w64devkit)
 works), `gcc` for C, and Python for `verifier.py` and Python solutions.
 Generators are C++, so you need `g++` in any case.
 
+From 0.2.0 on, `mietc update` installs new releases for you. See
+[Updates](/updates/) for what changed in each version.
+
 You don't set any environment variable. The generator headers are built into
 the `mietc` binary.
 
