@@ -43,7 +43,9 @@ jobs:
       - name: End-to-end tests
         run: cd build && ./test_ete
 
-  release:
+  # Release: build the files on each OS, then publish them together with SHA256SUMS
+  # (mietc update checks every download against it).
+  build:
     if: startsWith(github.ref, 'refs/tags/mietc-v')
     needs: [test, tcframe]
     strategy:
@@ -54,29 +56,47 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build .deb and tarball (Linux)
+      - name: Build .deb, tarball and binary (Linux)
         if: runner.os == 'Linux'
         run: |
           cargo install cargo-deb --locked
           cargo deb --manifest-path cli/Cargo.toml
-          tar -czf mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
-          cp cli/target/debian/*.deb .
-      - name: Build zip (Windows)
+          mkdir dist
+          tar -czf dist/mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
+          cp cli/target/release/mietc dist/mietc-${{ matrix.target }}
+          cp cli/target/debian/*.deb dist/
+      - name: Build zip and exe (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
           cargo build --release --manifest-path cli/Cargo.toml
-          7z a mietc-${{ matrix.target }}.zip ./cli/target/release/mietc.exe
+          mkdir dist
+          7z a dist/mietc-${{ matrix.target }}.zip ./cli/target/release/mietc.exe
+          cp cli/target/release/mietc.exe dist/mietc-${{ matrix.target }}.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/mietc-v')
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write SHA256SUMS
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           name: mietc ${{ github.ref_name }}
           generate_release_notes: true
-          files: |
-            *.deb
-            *.tar.gz
-            *.zip
+          files: dist/*
