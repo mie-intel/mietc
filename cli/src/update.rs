@@ -104,11 +104,6 @@ pub fn verify(bytes: &[u8], name: &str, sums: &HashMap<String, String>) -> Resul
     Ok(())
 }
 
-/// Whether `dpkg -S <exe>` output says the file belongs to the mietc package.
-pub fn deb_owned(dpkg_s_output: &str) -> bool {
-    dpkg_s_output.lines().any(|l| l.starts_with("mietc:"))
-}
-
 /// Test hook: force the install kind (`deb` or `binary`).
 const KIND_ENV: &str = "MIETC_UPDATE_KIND";
 
@@ -264,13 +259,6 @@ mod tests {
         assert!(verify(b"abc", "a.bin", &sums).is_ok());
         assert!(verify(b"abd", "a.bin", &sums).unwrap_err().contains("checksum mismatch for a.bin"));
         assert!(verify(b"abc", "c", &sums).unwrap_err().contains("c"));
-    }
-
-    #[test]
-    fn dpkg_owner() {
-        assert!(deb_owned("mietc: /usr/bin/mietc\n"));
-        assert!(!deb_owned("dpkg-query: no path found matching pattern /tmp/x\n"));
-        assert!(!deb_owned("other: /usr/bin/mietc\n"));
     }
 
     fn release_json(tag: &str, base: &str) -> Vec<u8> {

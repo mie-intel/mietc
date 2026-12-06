@@ -9,6 +9,11 @@ use crate::runner::{Exit, RunRequest, RunResult};
 
 pub struct Linux;
 
+/// Whether `dpkg -S <exe>` output says the file belongs to the mietc package.
+fn deb_owned(dpkg_s_output: &str) -> bool {
+    dpkg_s_output.lines().any(|l| l.starts_with("mietc:"))
+}
+
 impl Platform for Linux {
     const RELEASE_TARGET: &'static str = "x86_64-unknown-linux-gnu";
     const EXE_SUFFIX: &'static str = "";
@@ -53,7 +58,7 @@ impl Platform for Linux {
             .arg("-S")
             .arg(exe)
             .output()
-            .map(|o| o.status.success() && crate::update::deb_owned(&String::from_utf8_lossy(&o.stdout)))
+            .map(|o| o.status.success() && deb_owned(&String::from_utf8_lossy(&o.stdout)))
             .unwrap_or(false)
     }
 
@@ -73,6 +78,13 @@ impl Platform for Linux {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dpkg_owner() {
+        assert!(deb_owned("mietc: /usr/bin/mietc\n"));
+        assert!(!deb_owned("dpkg-query: no path found matching pattern /tmp/x\n"));
+        assert!(!deb_owned("other: /usr/bin/mietc\n"));
+    }
 
     #[test]
     fn linux_uses_rlimit_stack_not_link_flags() {
