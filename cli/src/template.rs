@@ -95,17 +95,11 @@ pub fn find<'a>(index: &'a [TemplateInfo], name: &str) -> Result<&'a TemplateInf
     })
 }
 
-fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
-    let mut it = v.trim().split('.').map(|p| p.parse::<u64>().ok());
-    let r = (it.next()??, it.next()??, it.next()??);
-    it.next().is_none().then_some(r)
-}
-
 /// Refuse a template that needs a newer mietc than `current`.
 pub fn check_version(t: &TemplateInfo, current: &str) -> Result<(), String> {
-    let min = parse_version(&t.min_mietc)
+    let min = crate::version::parse(&t.min_mietc)
         .ok_or_else(|| format!("template '{}' has an invalid min_mietc '{}'", t.name, t.min_mietc))?;
-    let cur = parse_version(current).ok_or_else(|| format!("invalid mietc version '{current}'"))?;
+    let cur = crate::version::parse(current).ok_or_else(|| format!("invalid mietc version '{current}'"))?;
     if cur < min {
         return Err(format!(
             "template '{}' needs mietc {} or newer (you have {current})\n       update: https://github.com/mie-intel/mietc/releases",

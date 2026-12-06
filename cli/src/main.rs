@@ -16,6 +16,7 @@ mod template;
 mod toolchain;
 mod verdict;
 mod verify;
+mod version;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
