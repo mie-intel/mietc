@@ -5,13 +5,42 @@ on:
   pull_request:
     branches:
       - master
+  workflow_dispatch:
 
 jobs:
+  # Which jobs this change needs: a change to platform/macos.rs only tests on
+  # macOS, docs-only changes test nothing. Rules: .github/ci/select.py.
+  # Tags (releases), new branches and manual runs test everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      oses: ${{ steps.select.outputs.oses }}
+      tcframe: ${{ steps.select.outputs.tcframe }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [[ "$REF" == refs/tags/* ]] || [ -z "$BEFORE" ] \
+             || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}"; then
+            python3 .github/ci/select.py --all >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only "$BEFORE" HEAD | python3 .github/ci/select.py >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    if: needs.changes.outputs.oses != '[]'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.oses) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +57,8 @@ jobs:
   # tcframe's own test suite: checks that the tcframe bundled in mietc (with its
   # Windows layer) still behaves like upstream, so problems stay tcframe-compatible.
   tcframe:
+    needs: changes
+    if: needs.changes.outputs.tcframe == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
