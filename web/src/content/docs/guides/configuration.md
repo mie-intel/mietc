@@ -23,7 +23,7 @@ It writes this, which you can then edit:
 # A problem folder can have its own mietc.yaml to override any key here.
 
 cpp:
-  compiler: g++
+  # compiler: g++      # default: g++ (macOS: Homebrew's newest g++-NN)
   # solution.cpp and solutions/**: match your DOMjudge C++ language settings.
   solution:
     flags: [-std=gnu++20, -O2, -Wall, -pipe]
@@ -35,12 +35,12 @@ cpp:
     flags: [-std=c++20, -O2]
 
 c:
-  compiler: gcc
+  # compiler: gcc      # default: gcc (macOS: Homebrew's newest gcc-NN)
   solution:
     flags: [-std=gnu11, -O2, -Wall, -pipe, -lm]
 
 python:
-  command: python3       # Windows default: py
+  # command: python3   # default: python3 (Windows: py)
   time_multiplier: 1     # Python solutions get time_limit_ms x this
 
 grade:
