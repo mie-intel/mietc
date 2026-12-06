@@ -1,0 +1,22 @@
+{
+  "code": "C",
+  "title": "Minimum Spanning Tree",
+  "memory_limit_mb": 256,
+  "time_limit_ms": 2000,
+  "sample_cases": 1,
+  "solutions": [
+    {
+      "filename": "ac/prim.cpp",
+      "verdict": "ACCEPTED"
+    },
+    {
+      "filename": "tle/naive-kruskal.cpp",
+      "verdict": "TIME_LIMIT_EXCEEDED"
+    },
+    {
+      "filename": "wa/no-cycle-check.cpp",
+      "verdict": "WRONG_ANSWER"
+    }
+  ],
+  "executable_name": "mst"
+}

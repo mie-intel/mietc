@@ -35,6 +35,24 @@
         "spec.cpp",
         "verifier.py"
       ]
+    },
+    {
+      "name": "mst",
+      "description": "Minimum spanning tree: Kruskal and Prim, WA without a cycle check, O(NM) TLE",
+      "min_mietc": "0.2.0",
+      "files": [
+        "config.json",
+        "description.tex",
+        "samples/sample_1.in",
+        "samples/sample_1.out",
+        "scorer.cpp",
+        "solution.cpp",
+        "solutions/ac/prim.cpp",
+        "solutions/tle/naive-kruskal.cpp",
+        "solutions/wa/no-cycle-check.cpp",
+        "spec.cpp",
+        "verifier.py"
+      ]
     }
   ]
 }

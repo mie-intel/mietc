@@ -1,0 +1,36 @@
+\input{tpl_icpc.tex}
+
+\begin{document}
+
+\title
+
+You are given a connected undirected graph with $N$ vertices and $M$ weighted
+edges. Choose some edges so that every pair of vertices is connected using only
+the chosen edges, and the total weight of the chosen edges is as small as
+possible. Output that total weight.
+
+
+\psection{Input}
+Input begins with two integers $N$ and $M$ ($2 \le N \le 100\,000$; $N - 1 \le M \le 200\,000$).
+Each of the next $M$ lines contains three integers $U_i$, $V_i$ and $W_i$
+($1 \le U_i, V_i \le N$; $U_i \ne V_i$; $1 \le W_i \le 10^9$): an edge between
+vertices $U_i$ and $V_i$ with weight $W_i$. There may be more than one edge
+between the same two vertices. The graph is connected.
+
+
+\psection{Output}
+Output the minimum total weight in a line.
+
+
+\samplecase1
+
+\textit{Explanation for the sample input/output \#1}
+
+Choose the edges $2$--$3$ (weight $1$), $4$--$1$ (weight $2$) and $1$--$2$
+(weight $3$), for a total of $6$.
+
+
+\blankpage
+
+
+\end{document}
