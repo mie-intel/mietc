@@ -12,6 +12,8 @@ because their first argument is the target or the solution file.
 | Command | What it does |
 |---|---|
 | `mietc init <slug>` | Create a new problem folder, plus a `mietc.yaml` if none is found above it. |
+| `mietc init <slug> -t <name>` | Create the folder from a complete [template](/guides/templates/) instead. Needs internet. |
+| `mietc init --list` | List the templates. |
 | `mietc compile [target]` | Compile with the flags from `mietc.yaml`. `target` is `all` (default), `spec`, `solution`, `scorer`, `communicator` or `solutions`. Builds are cached. |
 | `mietc gen` | Build the generator from `spec.cpp`, write `tc/`, and check `samples/` against the model solution. Skipped when nothing changed. |
 | `mietc verify` | Run `verifier.py` on every sample and every input in `tc/`. |

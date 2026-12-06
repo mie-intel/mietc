@@ -36,6 +36,9 @@ in `spec.cpp` (see [Writing a generator](/generator/)), the model solution in
 `solutions/ac/`, `solutions/wa/`, `solutions/tle/` or `solutions/rte/`,
 depending on the verdict they should get.
 
+To start from a complete, working problem instead, use a
+[template](/guides/templates/): `mietc init my-problem -t best-pair`.
+
 Then:
 
 ```bash
