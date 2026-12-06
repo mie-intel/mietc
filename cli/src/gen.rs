@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use sha2::{Digest, Sha256};
 
@@ -100,6 +100,7 @@ fn gen_hash(problem: &Problem, sources: &[&Path]) -> Result<String, String> {
 }
 
 /// Generate tc/ unless it is up to date with spec, model solution and scorer.
+/// tcframe's log is read as it runs and reprinted as one mietc line per test case.
 pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Result<TestSet, String> {
     let spec = problem.dir.join("spec.cpp");
     let model = problem.model_solution()?;
@@ -130,13 +131,20 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
             cmd.arg(format!("--scorer={}", quote(&prog.argv[0])));
         }
         raise_stack_limit(&mut cmd);
-        let status = cmd.status().map_err(|e| format!("running tcframe runner: {e}"))?;
+        // tcframe's log is collected and reprinted in mietc's format once it finishes.
+        cmd.stderr(Stdio::inherit());
+        let out = cmd.output().map_err(|e| format!("running tcframe runner: {e}"))?;
+        let log = GenLog::parse(&String::from_utf8_lossy(&out.stdout));
+        for line in log.render() {
+            println!("{line}");
+        }
+        let status = out.status;
         if !status.success() {
             #[cfg(unix)]
             if let Some(sig) = std::os::unix::process::ExitStatusExt::signal(&status) {
                 return Err(format!("generation failed: tcframe runner crashed (signal {sig})"));
             }
-            return Err("generation failed (see tcframe output above)".into());
+            return Err(format!("generation failed ({} of {} test cases)", log.failed, log.total));
         }
         if cfg!(windows) {
             normalize_line_endings(&tc)?;
@@ -146,7 +154,96 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
     if !problem.is_interactive() {
         check_samples(problem, cfg)?;
     }
-    test_set(&tc)
+    let set = test_set(&tc)?;
+    if !fresh {
+        println!("tc/ generated ({} test cases)", set.cases.len());
+    }
+    Ok(set)
+}
+
+/// One line of tcframe's generation log, as mietc shows it.
+enum GenLine {
+    Case { name: String, ok: bool },
+    /// A failure detail, already re-indented under its test case.
+    Detail(String),
+    /// A line mietc does not recognise, shown unchanged.
+    Other(String),
+}
+
+/// tcframe's generation log turned into mietc's: `name  ok` / `name  FAILED` per
+/// test case, failure details indented under it, banners and headings dropped.
+struct GenLog {
+    lines: Vec<GenLine>,
+    total: usize,
+    failed: usize,
+}
+
+impl GenLog {
+    fn parse(text: &str) -> GenLog {
+        let mut lines = Vec::new();
+        let mut in_failure = false;
+        'next: for line in text.lines() {
+            let t = line.trim();
+            if t.is_empty()
+                || t.starts_with("Generating test cases")
+                || t.starts_with("Generation finished")
+                || (t.starts_with("[ ") && t.ends_with(" ]"))
+            {
+                continue;
+            }
+            // "  <name>: OK" / "  <name>: FAILED" (also "Combining test cases into ...: OK").
+            if !line.starts_with("    ") {
+                for (suffix, ok) in [(": OK", true), (": FAILED", false)] {
+                    if let Some(name) = t.strip_suffix(suffix) {
+                        in_failure = !ok;
+                        if name.starts_with("Combining test cases") {
+                            if !ok {
+                                lines.push(GenLine::Other(name.to_string()));
+                            }
+                        } else {
+                            lines.push(GenLine::Case { name: name.to_string(), ok });
+                        }
+                        continue 'next;
+                    }
+                }
+            }
+            if in_failure && line.starts_with("    ") {
+                if t != "Reasons:" {
+                    let detail = line[4..].strip_prefix("Description: ").unwrap_or(&line[4..]);
+                    lines.push(GenLine::Detail(format!("  {detail}")));
+                }
+                continue;
+            }
+            lines.push(GenLine::Other(line.to_string()));
+        }
+        let cases = lines.iter().filter_map(|l| match l {
+            GenLine::Case { ok, .. } => Some(*ok),
+            _ => None,
+        });
+        let (total, failed) = cases.fold((0, 0), |(t, f), ok| (t + 1, f + usize::from(!ok)));
+        GenLog { lines, total, failed }
+    }
+
+    fn render(&self) -> Vec<String> {
+        let width = self
+            .lines
+            .iter()
+            .filter_map(|l| match l {
+                GenLine::Case { name, .. } => Some(name.len()),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(0);
+        self.lines
+            .iter()
+            .map(|l| match l {
+                GenLine::Case { name, ok } => {
+                    format!("{name:<width$}  {}", if *ok { "ok" } else { "FAILED" })
+                }
+                GenLine::Detail(s) | GenLine::Other(s) => s.clone(),
+            })
+            .collect()
+    }
 }
 
 /// samples/sample_i.{in,out} must exist and match the model solution, judged by the scorer.
@@ -241,6 +338,26 @@ pub fn test_set(tc: &Path) -> Result<TestSet, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gen_log_reprints_tcframe_output() {
+        let tcframe = "Generating test cases...\n\n[ SAMPLE TEST CASES ]\n  p_sample_1: OK\n\n\
+[ OFFICIAL TEST CASES ]\n  p_1: FAILED\n    Description: A = 0\n    Reasons:\n    * Does not satisfy constraints, on:\n      - 1 <= A\n\
+  p_2: OK\n\nGeneration finished. Some test cases FAILED.";
+        let log = GenLog::parse(tcframe);
+        assert_eq!(
+            log.render(),
+            [
+                "p_sample_1  ok",
+                "p_1         FAILED",
+                "  A = 0",
+                "  * Does not satisfy constraints, on:",
+                "    - 1 <= A",
+                "p_2         ok",
+            ]
+        );
+        assert_eq!((log.total, log.failed), (3, 1));
+    }
 
     #[test]
     fn natural_sort() {

@@ -30,7 +30,21 @@ fn gen_reruns_after_spec_edit() {
     fs::write(dir.join("spec.cpp"), spec).unwrap();
     let o = mietc(&dir).arg("gen").output().unwrap();
     assert!(!stdout(&o).contains("up to date"), "{}", stdout(&o));
-    assert!(stdout(&o).contains("Generation finished"), "{}", stdout(&o));
+    assert!(stdout(&o).contains("tc/ generated"), "{}", stdout(&o));
+}
+
+/// tcframe's own log is not shown; mietc prints one line per test case and a summary.
+#[test]
+fn gen_prints_mietc_output_only() {
+    let (_t, dir) = problem("aplusb");
+    let o = mietc(&dir).arg("gen").output().unwrap();
+    assert!(o.status.success(), "{}{}", stdout(&o), stderr(&o));
+    let out = stdout(&o);
+    assert!(out.contains("tc/ generated"), "{out}");
+    assert!(out.lines().any(|l| l.starts_with("aplusb_1_1 ") && l.ends_with("  ok")), "{out}");
+    for noise in ["Generating test cases", "SAMPLE TEST CASES", "Generation finished", ": OK"] {
+        assert!(!out.contains(noise), "{out}");
+    }
 }
 
 #[test]
@@ -59,7 +73,11 @@ fn gen_fails_on_violated_constraint() {
     fs::write(dir.join("spec.cpp"), spec).unwrap();
     let o = mietc(&dir).arg("gen").output().unwrap();
     assert!(!o.status.success());
-    assert!(stderr(&o).contains("generation failed"), "{}", stderr(&o));
+    let (out, err) = (stdout(&o), stderr(&o));
+    assert!(err.contains("generation failed (1 of"), "{err}");
+    // The failing case is listed with its reason, in mietc's format.
+    assert!(out.lines().any(|l| l.starts_with("aplusb_1_1 ") && l.ends_with("  FAILED")), "{out}");
+    assert!(out.contains("Does not satisfy") && !out.contains("Reasons:"), "{out}");
     // A failed generation must not be cached as fresh.
     let o = mietc(&dir).arg("gen").output().unwrap();
     assert!(!stdout(&o).contains("up to date"));
