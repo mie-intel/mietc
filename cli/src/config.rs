@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
+use crate::platform::{Current, Platform};
+
 pub const FILE_NAME: &str = "mietc.yaml";
 
 #[derive(Debug, Clone)]
@@ -78,7 +80,7 @@ impl Default for ToolConfig {
             },
             c: CCfg { compiler: "gcc".into(), solution: flags(&["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]) },
             python: PyCfg {
-                command: if cfg!(windows) { "py".into() } else { "python3".into() },
+                command: Current::DEFAULT_PYTHON.into(),
                 time_multiplier: 1.0,
             },
             // More parallel runs than this distort timings enough to flip verdicts

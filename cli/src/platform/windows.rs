@@ -3,7 +3,7 @@
 use std::io;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::time::Instant;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
@@ -17,14 +17,64 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
-use super::{should_kill, Exit, Kill, RunRequest, RunResult};
+use super::Platform;
+use crate::runner::{should_kill, Exit, Kill, RunRequest, RunResult};
 
 /// Exit code Windows gives a process killed by JOB_OBJECT_LIMIT_PROCESS_TIME
 /// (ERROR_NOT_ENOUGH_QUOTA).
 const CPU_LIMIT_EXIT: i32 = 1816;
 
-pub fn is_cpu_limit_exit(exit: Exit) -> bool {
-    exit == Exit::Code(CPU_LIMIT_EXIT)
+pub struct Windows;
+
+impl Platform for Windows {
+    const RELEASE_TARGET: &'static str = "x86_64-pc-windows-msvc";
+    const EXE_SUFFIX: &'static str = ".exe";
+    const DEFAULT_PYTHON: &'static str = "py";
+    const CRLF_OUTPUT: bool = true;
+
+    /// Windows has no RLIMIT_STACK: the stack size is linked into the solution,
+    /// as big as the memory limit, so recursion that passes on Linux does too.
+    fn solution_link_flags(memory_limit_mb: u64) -> Vec<String> {
+        vec![format!("-Wl,--stack={}", memory_limit_mb * 1024 * 1024)]
+    }
+
+    /// The solutions' stack comes from `solution_link_flags`.
+    fn prepare_generator(_cmd: &mut Command) {}
+
+    fn crash_signal(_status: &ExitStatus) -> Option<i32> {
+        None
+    }
+
+    fn is_broken_pipe(_exit: Exit) -> bool {
+        false
+    }
+
+    fn is_cpu_limit_exit(exit: Exit) -> bool {
+        exit == Exit::Code(CPU_LIMIT_EXIT)
+    }
+
+    fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, watch_output: Option<&Path>) -> io::Result<RunResult> {
+        run(req, stdin, stdout, watch_output)
+    }
+
+    fn installed_by_package_manager(_exe: &Path) -> bool {
+        false
+    }
+
+    /// Any file can run as long as it ends in .exe.
+    fn make_executable(_path: &Path) -> io::Result<()> {
+        Ok(())
+    }
+
+    /// The user's temp folder is private to the user already.
+    fn private_temp_dir(prefix: &str) -> io::Result<tempfile::TempDir> {
+        tempfile::Builder::new().prefix(prefix).tempdir()
+    }
+
+    /// A running .exe cannot be overwritten, only moved aside: self_replace does that.
+    fn replace_exe(new: &Path, _exe: &Path) -> io::Result<()> {
+        self_replace::self_replace(new)
+    }
 }
 
 struct Job(HANDLE);
@@ -39,7 +89,7 @@ fn check(ok: i32) -> io::Result<()> {
     if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
 }
 
-pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, watch_output: Option<&Path>) -> io::Result<RunResult> {
+fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, watch_output: Option<&Path>) -> io::Result<RunResult> {
     // No "has stopped working" dialog for crashing solutions (children inherit
     // the error mode); otherwise a crash waits for the wall limit and looks like TLE.
     unsafe { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX) };
@@ -121,4 +171,16 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, watch_output: Option<&
         killed_by_wall,
         output_limit_exceeded: false,
     })
+}
+
+#[cfg(test)]
+mod platform_tests {
+    use super::*;
+
+    #[test]
+    fn windows_links_a_stack_as_big_as_the_memory_limit() {
+        assert_eq!(Windows::solution_link_flags(256), ["-Wl,--stack=268435456"]);
+        assert!(!Windows::is_broken_pipe(Exit::Code(0)));
+        assert!(Windows::is_cpu_limit_exit(Exit::Code(CPU_LIMIT_EXIT)));
+    }
 }

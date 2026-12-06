@@ -10,6 +10,7 @@ use crate::assets;
 use crate::check;
 use crate::config::ToolConfig;
 use crate::lang::Language;
+use crate::platform::{Current, Platform};
 use crate::problem::Problem;
 use crate::toolchain;
 
@@ -50,7 +51,9 @@ pub fn display_name(problem: &Problem, src: &Path) -> String {
 }
 
 fn exe(path: PathBuf) -> PathBuf {
-    if cfg!(windows) { path.with_extension("exe") } else { path }
+    let mut s = path.into_os_string();
+    s.push(Current::EXE_SUFFIX);
+    PathBuf::from(s)
 }
 
 /// Forward-slash absolute path; valid on Windows too and safe inside a C string literal.
@@ -61,12 +64,8 @@ fn slash_path(p: &Path) -> String {
 /// Windows fixes a program's stack size at link time (MinGW default: 1MB), so deep
 /// recursion that passes on Linux would crash. Give solutions a stack as big as
 /// the memory limit; on Unix the runner raises RLIMIT_STACK instead.
-fn stack_flags(role: Role, memory_limit_mb: u64, windows: bool) -> Vec<String> {
-    if windows && role == Role::Solution {
-        vec![format!("-Wl,--stack={}", memory_limit_mb * 1024 * 1024)]
-    } else {
-        Vec::new()
-    }
+fn stack_flags(role: Role, memory_limit_mb: u64) -> Vec<String> {
+    if role == Role::Solution { Current::solution_link_flags(memory_limit_mb) } else { Vec::new() }
 }
 
 pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> Result<Compiled, CompileError> {
@@ -106,7 +105,7 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
         (Language::Python, _) => unreachable!(),
     };
 
-    args.extend(stack_flags(role, problem.config.memory_limit_mb, cfg!(windows)));
+    args.extend(stack_flags(role, problem.config.memory_limit_mb));
 
     let work = problem.work_dir().map_err(CompileError::Tool)?;
     let build = work.join("build");
@@ -160,8 +159,7 @@ mod tests {
 
     #[test]
     fn windows_solutions_get_stack_as_big_as_memory_limit() {
-        assert_eq!(stack_flags(Role::Solution, 256, true), ["-Wl,--stack=268435456"]);
-        assert!(stack_flags(Role::Scorer, 256, true).is_empty());
-        assert!(stack_flags(Role::Solution, 256, false).is_empty(), "Linux uses RLIMIT_STACK");
+        assert_eq!(stack_flags(Role::Solution, 256), Current::solution_link_flags(256));
+        assert!(stack_flags(Role::Scorer, 256).is_empty());
     }
 }

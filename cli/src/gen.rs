@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 
 use crate::compile::{self, CompileError, Program, Role};
 use crate::config::ToolConfig;
+use crate::platform::{Current, Platform};
 use crate::problem::Problem;
 use crate::runner::{self, RunRequest};
 use crate::scoring;
@@ -130,7 +131,7 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
             let prog = scorer_program(problem, cfg)?;
             cmd.arg(format!("--scorer={}", quote(&prog.argv[0])));
         }
-        raise_stack_limit(&mut cmd);
+        Current::prepare_generator(&mut cmd);
         // tcframe's log is collected and reprinted in mietc's format once it finishes.
         cmd.stderr(Stdio::inherit());
         let out = cmd.output().map_err(|e| format!("running tcframe runner: {e}"))?;
@@ -140,13 +141,12 @@ pub fn ensure_generated(problem: &Problem, cfg: &ToolConfig, force: bool) -> Res
         }
         let status = out.status;
         if !status.success() {
-            #[cfg(unix)]
-            if let Some(sig) = std::os::unix::process::ExitStatusExt::signal(&status) {
+            if let Some(sig) = Current::crash_signal(&status) {
                 return Err(format!("generation failed: tcframe runner crashed (signal {sig})"));
             }
             return Err(format!("generation failed ({} of {} test cases)", log.failed, log.total));
         }
-        if cfg!(windows) {
+        if Current::CRLF_OUTPUT {
             normalize_line_endings(&tc)?;
         }
         fs::write(&hash_file, &hash).map_err(|e| e.to_string())?;
@@ -284,28 +284,7 @@ fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
     Ok(())
 }
 
-/// tcframe runs the model solution under the inherited stack limit (often 8MB);
-/// judges allow far more, so deep recursion must not crash generation.
-#[cfg(unix)]
-fn raise_stack_limit(cmd: &mut Command) {
-    use std::os::unix::process::CommandExt;
-    unsafe {
-        cmd.pre_exec(|| {
-            let mut lim: libc::rlimit = std::mem::zeroed();
-            if libc::getrlimit(libc::RLIMIT_STACK, &mut lim) == 0 {
-                lim.rlim_cur = lim.rlim_max;
-                libc::setrlimit(libc::RLIMIT_STACK, &lim);
-            }
-            Ok(())
-        });
-    }
-}
-
-/// On Windows the stack size is linked into the solution (see compile::stack_flags).
-#[cfg(windows)]
-fn raise_stack_limit(_cmd: &mut Command) {}
-
-/// Solutions print CRLF on Windows; test data must be LF everywhere.
+/// Solutions print CRLF on some OSes (Windows); test data must be LF everywhere.
 fn normalize_line_endings(tc: &Path) -> Result<(), String> {
     for e in fs::read_dir(tc).map_err(|e| e.to_string())?.flatten() {
         let p = e.path();

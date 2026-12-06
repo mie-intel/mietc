@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::compile::Program;
+use crate::platform::{Current, Platform};
 use crate::runner::{self, Exit, RunRequest, RunResult};
 use crate::verdict::Verdict;
 
@@ -87,7 +88,7 @@ pub fn run(
     let communicator_decided_first = stop.load(Ordering::SeqCst);
 
     // Writing to a communicator that already decided is not the solution's fault.
-    if is_broken_pipe(result.exit) {
+    if Current::is_broken_pipe(result.exit) {
         result.exit = Exit::Code(0);
     }
     if !communicator_decided_first {
@@ -100,16 +101,6 @@ pub fn run(
         Some("WA") => Ok((Verdict::Wa, result)),
         other => Err(format!("communicator failed on {}: expected AC or WA on stderr, got {other:?}", input.display())),
     }
-}
-
-#[cfg(unix)]
-fn is_broken_pipe(exit: Exit) -> bool {
-    exit == Exit::Signal(libc::SIGPIPE)
-}
-
-#[cfg(windows)]
-fn is_broken_pipe(_exit: Exit) -> bool {
-    false
 }
 
 #[cfg(test)]
@@ -128,7 +119,7 @@ mod tests {
         } else {
             fixture(rel)
         };
-        let out = dir.join(rel.replace(['/', '.'], "_") + if cfg!(windows) { ".exe" } else { "" });
+        let out = dir.join(rel.replace(['/', '.'], "_") + Current::EXE_SUFFIX);
         assert!(std::process::Command::new("g++").arg("-O2").arg(src).arg("-o").arg(&out).status().unwrap().success());
         Program { lang: Language::Cpp, argv: vec![out.to_string_lossy().to_string()] }
     }

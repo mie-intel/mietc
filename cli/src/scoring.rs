@@ -61,7 +61,7 @@ mod tests {
 
     fn build_scorer(dir: &Path, body: &str) -> Program {
         let src = write(dir, "scorer.cpp", body);
-        let out = dir.join(if cfg!(windows) { "scorer.exe" } else { "scorer" });
+        let out = dir.join(format!("scorer{}", <crate::platform::Current as crate::platform::Platform>::EXE_SUFFIX));
         assert!(std::process::Command::new("g++").arg(&src).arg("-o").arg(&out).status().unwrap().success());
         Program { lang: Language::Cpp, argv: vec![out.to_string_lossy().to_string()] }
     }

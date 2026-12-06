@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::platform::{Current, Platform};
+
 /// Resolve `cmd` (a name on PATH or a path) to an executable.
 /// `purpose` and `cfg_key` only shape the error message.
 pub fn find(cmd: &str, purpose: &str, cfg_key: &str) -> Result<PathBuf, String> {
@@ -11,8 +13,8 @@ pub fn find(cmd: &str, purpose: &str, cfg_key: &str) -> Result<PathBuf, String> 
     };
     let candidates = |p: PathBuf| {
         let mut v = vec![p.clone()];
-        if cfg!(windows) && p.extension().is_none() {
-            v.push(p.with_extension("exe"));
+        if !Current::EXE_SUFFIX.is_empty() && p.extension().is_none() {
+            v.push(p.with_extension(Current::EXE_SUFFIX.trim_start_matches('.')));
         }
         v
     };

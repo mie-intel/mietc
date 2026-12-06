@@ -7,6 +7,8 @@ use std::process::Command;
 
 use serde::Deserialize;
 
+use crate::platform::{Current, Platform};
+
 pub const DEFAULT_API: &str = "https://api.github.com/repos/mie-intel/mietc/releases";
 pub const API_ENV: &str = "MIETC_RELEASE_API";
 const RELEASES_PAGE: &str = "https://github.com/mie-intel/mietc/releases";
@@ -43,9 +45,8 @@ struct ApiRelease {
 pub enum InstallKind {
     /// The binary belongs to the `mietc` Debian package.
     Deb,
-    /// A plain Linux binary (from the tarball).
+    /// A plain executable (tarball, zip): replaced in place.
     Binary,
-    Windows,
 }
 
 pub fn api_base() -> String {
@@ -77,8 +78,7 @@ pub fn fetch_release(base: &str, version: Option<&str>) -> Result<Release, Strin
 pub fn asset_name(kind: InstallKind, version: &str) -> String {
     match kind {
         InstallKind::Deb => format!("mietc_{version}-1_amd64.deb"),
-        InstallKind::Binary => "mietc-x86_64-unknown-linux-gnu".to_string(),
-        InstallKind::Windows => "mietc-x86_64-pc-windows-msvc.exe".to_string(),
+        InstallKind::Binary => format!("mietc-{}{}", Current::RELEASE_TARGET, Current::EXE_SUFFIX),
     }
 }
 
@@ -109,26 +109,16 @@ pub fn deb_owned(dpkg_s_output: &str) -> bool {
     dpkg_s_output.lines().any(|l| l.starts_with("mietc:"))
 }
 
-/// Test hook: force the install kind (`deb`, `binary` or `windows`).
+/// Test hook: force the install kind (`deb` or `binary`).
 const KIND_ENV: &str = "MIETC_UPDATE_KIND";
 
 fn install_kind(exe: &Path) -> InstallKind {
     match std::env::var(KIND_ENV).as_deref() {
         Ok("deb") => return InstallKind::Deb,
         Ok("binary") => return InstallKind::Binary,
-        Ok("windows") => return InstallKind::Windows,
         _ => {}
     }
-    if cfg!(windows) {
-        return InstallKind::Windows;
-    }
-    let owned = Command::new("dpkg")
-        .arg("-S")
-        .arg(exe)
-        .output()
-        .map(|o| o.status.success() && deb_owned(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(false);
-    if owned { InstallKind::Deb } else { InstallKind::Binary }
+    if Current::installed_by_package_manager(exe) { InstallKind::Deb } else { InstallKind::Binary }
 }
 
 fn download(rel: &Release, name: &str) -> Result<Vec<u8>, String> {
@@ -184,8 +174,8 @@ pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
 
     let code = match kind {
         InstallKind::Deb => install_deb(&name, &bytes)?,
-        InstallKind::Binary | InstallKind::Windows => {
-            replace_exe(&exe, &bytes, kind)?;
+        InstallKind::Binary => {
+            replace_exe(&exe, &bytes)?;
             0
         }
     };
@@ -205,18 +195,10 @@ fn check_arch(arch: &str) -> Result<(), String> {
     Err(format!("mietc releases are built for x86_64 only, this machine is {arch}: build it from source instead"))
 }
 
-/// A new, randomly named folder only this user can enter (0700 on unix), so nobody
-/// can swap the checked .deb before apt reads it.
+/// A new, randomly named folder only this user can enter, so nobody can swap the
+/// checked .deb before apt reads it.
 fn deb_staging_dir() -> Result<tempfile::TempDir, String> {
-    let mut b = tempfile::Builder::new();
-    b.prefix("mietc-update-");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        b.permissions(fs::Permissions::from_mode(0o700));
-    }
-    b.tempdir()
-        .map_err(|e| cannot_write(&std::env::temp_dir(), e))
+    Current::private_temp_dir("mietc-update-").map_err(|e| cannot_write(&std::env::temp_dir(), e))
 }
 
 /// Hand the .deb to apt, so dpkg records the new version.
@@ -245,31 +227,16 @@ fn install_deb(name: &str, bytes: &[u8]) -> Result<u8, String> {
 
 /// Put `bytes` in place of the running executable. The new file is written next to
 /// it first, so a failure leaves the old one untouched.
-fn replace_exe(exe: &Path, bytes: &[u8], kind: InstallKind) -> Result<(), String> {
+fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<(), String> {
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
-    let tmp = dir.join(if kind == InstallKind::Windows { ".mietc-update-tmp.exe" } else { ".mietc-update-tmp" });
+    let tmp = dir.join(format!(".mietc-update-tmp{}", Current::EXE_SUFFIX));
     let result = (|| {
         fs::write(&tmp, bytes).map_err(|e| cannot_write(&dir, e))?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&tmp, fs::Permissions::from_mode(0o755)).map_err(|e| cannot_write(&dir, e))?;
-        }
-        swap(&tmp, exe, kind).map_err(|e| cannot_write(&dir, e))
+        Current::make_executable(&tmp).map_err(|e| cannot_write(&dir, e))?;
+        Current::replace_exe(&tmp, exe).map_err(|e| cannot_write(&dir, e))
     })();
     let _ = fs::remove_file(&tmp);
     result
-}
-
-#[cfg(windows)]
-fn swap(new: &Path, _exe: &Path, _kind: InstallKind) -> std::io::Result<()> {
-    // A running .exe cannot be overwritten, only moved aside: self_replace does that.
-    self_replace::self_replace(new)
-}
-
-#[cfg(not(windows))]
-fn swap(new: &Path, exe: &Path, _kind: InstallKind) -> std::io::Result<()> {
-    fs::rename(new, exe)
 }
 
 #[cfg(test)]
@@ -281,8 +248,8 @@ mod tests {
     #[test]
     fn asset_names() {
         assert_eq!(asset_name(InstallKind::Deb, "0.3.0"), "mietc_0.3.0-1_amd64.deb");
-        assert_eq!(asset_name(InstallKind::Binary, "0.3.0"), "mietc-x86_64-unknown-linux-gnu");
-        assert_eq!(asset_name(InstallKind::Windows, "0.3.0"), "mietc-x86_64-pc-windows-msvc.exe");
+        let binary = if cfg!(windows) { "mietc-x86_64-pc-windows-msvc.exe" } else { "mietc-x86_64-unknown-linux-gnu" };
+        assert_eq!(asset_name(InstallKind::Binary, "0.3.0"), binary);
     }
 
     #[test]

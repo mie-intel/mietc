@@ -7,16 +7,8 @@ use std::process::Stdio;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+use crate::platform::{Current, Platform};
 use crate::verdict::Verdict;
-
-#[cfg(unix)]
-mod unix;
-#[cfg(unix)]
-use unix as sys;
-#[cfg(windows)]
-mod windows;
-#[cfg(windows)]
-use windows as sys;
 
 #[derive(Debug, Clone)]
 pub struct RunRequest {
@@ -63,7 +55,7 @@ pub fn wall_limit_ms(time_limit_ms: u64) -> u64 {
 pub fn run(req: &RunRequest) -> io::Result<RunResult> {
     let stdin = File::open(&req.stdin)?;
     let stdout = File::create(&req.stdout)?;
-    let mut r = sys::run(req, Stdio::from(stdin), Stdio::from(stdout), Some(&req.stdout))?;
+    let mut r = Current::run(req, Stdio::from(stdin), Stdio::from(stdout), Some(&req.stdout))?;
     r.output_limit_exceeded = std::fs::metadata(&req.stdout).map(|m| m.len() >= OUTPUT_LIMIT_BYTES)?;
     Ok(r)
 }
@@ -71,19 +63,19 @@ pub fn run(req: &RunRequest) -> io::Result<RunResult> {
 /// Run with caller-provided stdio (pipes for interactive problems).
 /// `req.stdin` / `req.stdout` are ignored.
 pub fn run_with_stdio(req: &RunRequest, stdin: Stdio, stdout: Stdio) -> io::Result<RunResult> {
-    sys::run(req, stdin, stdout, None)
+    Current::run(req, stdin, stdout, None)
 }
 
 /// Why a watched run should be killed now, if at all.
 #[derive(Debug, PartialEq, Eq)]
-enum Kill {
+pub(crate) enum Kill {
     Wall,
     Stop,
     Output,
 }
 
 /// Checked every few milliseconds while a program runs.
-fn should_kill(req: &RunRequest, start: std::time::Instant, watch_output: Option<&std::path::Path>) -> Option<Kill> {
+pub(crate) fn should_kill(req: &RunRequest, start: std::time::Instant, watch_output: Option<&std::path::Path>) -> Option<Kill> {
     if start.elapsed().as_millis() as u64 > wall_limit_ms(req.time_limit_ms) {
         return Some(Kill::Wall);
     }
@@ -108,7 +100,7 @@ pub fn classify(r: &RunResult, req: &RunRequest) -> Option<Verdict> {
     } else if r.output_limit_exceeded {
         // A program printing without end: wrong output, whatever killed it.
         Some(Verdict::Wa)
-    } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || sys::is_cpu_limit_exit(r.exit) {
+    } else if r.killed_by_wall || r.cpu_ms > req.time_limit_ms || Current::is_cpu_limit_exit(r.exit) {
         Some(Verdict::Tle)
     } else if crashed && r.peak_mem_kb * 10 >= limit_kb * 9 {
         Some(Verdict::Mle)
@@ -127,7 +119,7 @@ mod tests {
     /// Compile tests/fixtures/programs/<name>.cpp once per test into `dir`.
     fn program(dir: &Path, name: &str) -> String {
         let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/programs").join(format!("{name}.cpp"));
-        let out = dir.join(if cfg!(windows) { format!("{name}.exe") } else { name.to_string() });
+        let out = dir.join(format!("{name}{}", Current::EXE_SUFFIX));
         let st = std::process::Command::new("g++").arg("-O2").arg(&src).arg("-o").arg(&out).status().unwrap();
         assert!(st.success());
         out.to_string_lossy().to_string()

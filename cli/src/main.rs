@@ -9,6 +9,7 @@ mod http;
 mod interactive;
 mod lang;
 mod output;
+mod platform;
 mod problem;
 mod runner;
 mod scoring;
