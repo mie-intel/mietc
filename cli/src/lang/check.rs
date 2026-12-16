@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::compile::Role;
+use crate::lang::compile::Role;
 use crate::lang::Language;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -258,7 +258,7 @@ fn identifiers(code: &str) -> Vec<(&str, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compile::Role;
+    use crate::lang::compile::Role;
     use crate::lang::Language::{Cpp, Python};
 
     fn scan_src(text: &str, role: Role, lang: Language) -> Vec<Finding> {

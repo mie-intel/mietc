@@ -1,32 +1,18 @@
-mod assets;
-mod check;
-mod compile;
-mod config;
-mod gen;
-mod init;
-mod grade;
-mod http;
-mod interactive;
-mod java;
+mod commands;
+mod judge;
 mod lang;
-mod output;
 mod platform;
-mod problem;
-mod runner;
-mod scoring;
-mod sync;
-mod template;
-mod toolchain;
-mod update;
-mod verdict;
-mod verify;
-mod version;
+mod project;
+mod util;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use output::ColorChoice;
+use commands::{gen, grade, init, sync, update, verify};
+use lang::{check, compile, toolchain};
+use project::{assets, config, problem, template};
+use util::output::{self, ColorChoice};
 
 #[derive(Parser)]
 #[command(name = "mietc", version, about = "Prepare, verify and grade tcframe/DOMjudge problem folders")]

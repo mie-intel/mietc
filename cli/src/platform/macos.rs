@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
 use super::{unix, Platform};
-use crate::runner::{Exit, RunRequest, RunResult};
+use crate::judge::runner::{Exit, RunRequest, RunResult};
 
 pub struct MacOs;
 
@@ -18,7 +18,7 @@ fn homebrew_gcc(name: &str) -> String {
     (10..=20)
         .rev()
         .map(|v| format!("{name}-{v}"))
-        .find(|c| crate::toolchain::find(c, "", "").is_ok())
+        .find(|c| crate::lang::toolchain::find(c, "", "").is_ok())
         .unwrap_or_else(|| name.to_string())
 }
 

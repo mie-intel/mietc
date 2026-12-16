@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use crate::platform::{Current, Platform};
-use crate::verdict::Verdict;
+use crate::judge::verdict::Verdict;
 
 #[derive(Debug, Clone)]
 pub struct RunRequest {

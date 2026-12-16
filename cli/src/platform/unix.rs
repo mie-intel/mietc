@@ -9,7 +9,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use crate::runner::{should_kill, Exit, Kill, RunRequest, RunResult, OUTPUT_LIMIT_BYTES};
+use crate::judge::runner::{should_kill, Exit, Kill, RunRequest, RunResult, OUTPUT_LIMIT_BYTES};
 
 #[cfg(target_os = "linux")]
 type Resource = libc::__rlimit_resource_t;

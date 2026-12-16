@@ -3,9 +3,9 @@
 use std::fs;
 use std::path::Path;
 
-use crate::assets;
-use crate::config;
-use crate::template::{self, Source};
+use crate::project::assets;
+use crate::project::config;
+use crate::project::template::{self, Source};
 
 /// The new problem folder `cwd/<slug>`, refused if the slug is invalid or the folder exists.
 fn new_problem_dir(cwd: &Path, slug: &str) -> Result<std::path::PathBuf, String> {

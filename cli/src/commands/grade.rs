@@ -3,17 +3,17 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::check;
-use crate::compile::{self, CompileError, Program, Role};
-use crate::config::ToolConfig;
-use crate::gen::{self, TestSet};
-use crate::interactive;
+use crate::lang::check;
+use crate::lang::compile::{self, CompileError, Program, Role};
+use crate::project::config::ToolConfig;
+use crate::commands::gen::{self, TestSet};
+use crate::judge::interactive;
 use crate::lang::Language;
-use crate::output::{Painter, Table};
-use crate::problem::Problem;
-use crate::runner::{self, RunRequest};
-use crate::scoring;
-use crate::verdict::{self, Expected, ExpectedSource, Verdict};
+use crate::util::output::{Painter, Table};
+use crate::project::problem::Problem;
+use crate::judge::runner::{self, RunRequest};
+use crate::judge::scoring;
+use crate::judge::verdict::{self, Expected, ExpectedSource, Verdict};
 
 pub struct SolutionSpec {
     pub rel_name: String,

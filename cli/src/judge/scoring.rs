@@ -3,9 +3,9 @@
 use std::fs;
 use std::path::Path;
 
-use crate::compile::Program;
-use crate::runner::{self, Exit, RunRequest};
-use crate::verdict::Verdict;
+use crate::lang::compile::Program;
+use crate::judge::runner::{self, Exit, RunRequest};
+use crate::judge::verdict::Verdict;
 
 /// Run `scorer <input> <expected> <got>` (tcframe scorer protocol: prints AC or WA),
 /// or compare whitespace-separated tokens when there is no scorer.
@@ -67,7 +67,7 @@ mod tests {
         Program { lang: Language::Cpp, argv: vec![out.to_string_lossy().to_string()] }
     }
 
-    const FIXTURE_SCORER: &str = include_str!("../tests/fixtures/aplusb/scorer.cpp");
+    const FIXTURE_SCORER: &str = include_str!("../../tests/fixtures/aplusb/scorer.cpp");
 
     #[test]
     fn scorer_ac_wa() {

@@ -18,7 +18,7 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
 use super::Platform;
-use crate::runner::{should_kill, Exit, Kill, RunRequest, RunResult};
+use crate::judge::runner::{should_kill, Exit, Kill, RunRequest, RunResult};
 
 /// Exit code Windows gives a process killed by JOB_OBJECT_LIMIT_PROCESS_TIME
 /// (ERROR_NOT_ENOUGH_QUOTA).

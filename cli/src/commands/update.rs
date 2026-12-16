@@ -60,13 +60,13 @@ pub fn fetch_release(base: &str, version: Option<&str>) -> Result<Release, Strin
         Some(v) => format!("{base}/tags/mietc-v{v}"),
         None => format!("{base}/latest"),
     };
-    let bytes = crate::http::get(&url, crate::http::TIMEOUT).map_err(|e| match (e.status, version) {
+    let bytes = crate::util::http::get(&url, crate::util::http::TIMEOUT).map_err(|e| match (e.status, version) {
         (Some(403) | Some(429), _) => "GitHub API rate limit reached, try again later".to_string(),
         (Some(404), Some(v)) => format!("no release mietc-v{v}; see {RELEASES_PAGE}"),
         _ => format!("cannot fetch release information: {e}"),
     })?;
     let r: ApiRelease = serde_json::from_slice(&bytes).map_err(|e| format!("{url}: unexpected answer: {e}"))?;
-    let version = crate::version::from_tag(&r.tag_name)
+    let version = crate::util::version::from_tag(&r.tag_name)
         .ok_or_else(|| format!("{url}: release tag '{}' is not a mietc version", r.tag_name))?;
     Ok(Release {
         version,
@@ -118,7 +118,7 @@ fn install_kind(exe: &Path) -> InstallKind {
 
 fn download(rel: &Release, name: &str) -> Result<Vec<u8>, String> {
     let asset = rel.assets.iter().find(|a| a.name == name).ok_or_else(|| predates(rel))?;
-    crate::http::get(&asset.url, crate::http::TIMEOUT).map_err(|e| format!("downloading {name}: {e}"))
+    crate::util::http::get(&asset.url, crate::util::http::TIMEOUT).map_err(|e| format!("downloading {name}: {e}"))
 }
 
 fn predates(rel: &Release) -> String {
@@ -132,7 +132,7 @@ fn cannot_write(dir: &Path, e: impl std::fmt::Display) -> String {
 /// `mietc update [version] [--check]`.
 pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
     let wanted = match version_arg {
-        Some(s) => Some(crate::version::from_tag(s).ok_or_else(|| format!("invalid version '{s}' (expected e.g. 0.2.0)"))?),
+        Some(s) => Some(crate::util::version::from_tag(s).ok_or_else(|| format!("invalid version '{s}' (expected e.g. 0.2.0)"))?),
         None => None,
     };
     let current = env!("CARGO_PKG_VERSION");
@@ -148,7 +148,7 @@ pub fn run(version_arg: Option<&str>, check: bool) -> Result<u8, String> {
     }
     // GitHub's "latest" is the most recently published release, which can be older
     // (a backport, or a local build ahead of the last release): never go down unasked.
-    if wanted.is_none() && crate::version::parse(&rel.version) < crate::version::parse(current) {
+    if wanted.is_none() && crate::util::version::parse(&rel.version) < crate::util::version::parse(current) {
         println!("mietc {current} is newer than the latest release {}", rel.version);
         return Ok(0);
     }
@@ -240,7 +240,7 @@ fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::http::fake;
+    use crate::util::http::fake;
     use sha2::{Digest, Sha256};
 
     #[test]

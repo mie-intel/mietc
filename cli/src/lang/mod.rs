@@ -1,3 +1,11 @@
+//! Source languages: detecting them, the portability check, compiling, and
+//! finding compilers and interpreters.
+
+pub mod check;
+pub mod compile;
+pub mod java;
+pub mod toolchain;
+
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

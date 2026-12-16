@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
 use super::{unix, Platform};
-use crate::runner::{Exit, RunRequest, RunResult};
+use crate::judge::runner::{Exit, RunRequest, RunResult};
 
 pub struct Linux;
 

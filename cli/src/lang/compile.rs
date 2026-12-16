@@ -6,14 +6,14 @@ use std::process::Command;
 
 use sha2::{Digest, Sha256};
 
-use crate::assets;
-use crate::check;
-use crate::config::ToolConfig;
-use crate::java;
+use crate::project::assets;
+use crate::lang::check;
+use crate::project::config::ToolConfig;
+use crate::lang::java;
 use crate::lang::Language;
 use crate::platform::{Current, Platform};
-use crate::problem::Problem;
-use crate::toolchain;
+use crate::project::problem::Problem;
+use crate::lang::toolchain;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {

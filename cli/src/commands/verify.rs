@@ -4,12 +4,12 @@ use std::fs::File;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use crate::compile;
-use crate::config::ToolConfig;
-use crate::gen;
-use crate::output::Painter;
-use crate::problem::Problem;
-use crate::toolchain;
+use crate::lang::compile;
+use crate::project::config::ToolConfig;
+use crate::commands::gen;
+use crate::util::output::Painter;
+use crate::project::problem::Problem;
+use crate::lang::toolchain;
 
 pub fn verify(problem: &Problem, cfg: &ToolConfig, p: &Painter) -> Result<u8, String> {
     let verifier = problem.dir.join("verifier.py");

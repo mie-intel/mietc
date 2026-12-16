@@ -7,14 +7,14 @@ use std::process::{Command, Stdio};
 
 use sha2::{Digest, Sha256};
 
-use crate::compile::{self, CompileError, Program, Role};
+use crate::lang::compile::{self, CompileError, Program, Role};
 use crate::lang::Language;
-use crate::config::ToolConfig;
+use crate::project::config::ToolConfig;
 use crate::platform::{Current, Platform};
-use crate::problem::Problem;
-use crate::runner::{self, RunRequest};
-use crate::scoring;
-use crate::verdict::Verdict;
+use crate::project::problem::Problem;
+use crate::judge::runner::{self, RunRequest};
+use crate::judge::scoring;
+use crate::judge::verdict::Verdict;
 
 #[derive(Debug, Clone)]
 pub struct TestCase {
@@ -77,8 +77,8 @@ pub fn scorer_program(problem: &Problem, cfg: &ToolConfig) -> Result<Program, St
         Some(s) => s,
         None => {
             let p = problem.work_dir()?.join("default_scorer.cpp");
-            if fs::read_to_string(&p).ok().as_deref() != Some(crate::assets::DEFAULT_SCORER_CPP) {
-                fs::write(&p, crate::assets::DEFAULT_SCORER_CPP).map_err(|e| e.to_string())?;
+            if fs::read_to_string(&p).ok().as_deref() != Some(crate::project::assets::DEFAULT_SCORER_CPP) {
+                fs::write(&p, crate::project::assets::DEFAULT_SCORER_CPP).map_err(|e| e.to_string())?;
             }
             p
         }

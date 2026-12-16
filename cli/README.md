@@ -20,3 +20,15 @@ end-to-end test on a folder of real problems:
 ```bash
 MIETC_E2E_PROBLEMS=/path/to/problems cargo test --manifest-path cli/Cargo.toml -- --ignored
 ```
+
+## Source layout
+
+| Folder | What is in it |
+|---|---|
+| `src/main.rs` | Argument parsing; dispatches to the commands |
+| `src/commands/` | The subcommands: `init`, `gen`, `grade`, `verify`, `sync`, `update` |
+| `src/lang/` | Languages: detection, portability check, compiling, Java, finding tools |
+| `src/judge/` | Running programs under limits (`runner/`), interactive runs, scoring, verdicts |
+| `src/project/` | Problem folders, `mietc.yaml`, templates, files built into the binary |
+| `src/platform/` | Everything OS-specific, behind one trait (see its README) |
+| `src/util/` | Terminal output, HTTP, versions |

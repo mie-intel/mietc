@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::config::PyCfg;
+use crate::project::config::PyCfg;
 use crate::platform::{Current, Platform};
 
 /// DOMjudge's default Python language runs PyPy.
