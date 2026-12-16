@@ -45,7 +45,7 @@ pub fn run(req: &RunRequest, stdin: Stdio, stdout: Stdio, os: &RunnerOs) -> io::
     // Virtual memory gets headroom (runtimes reserve more than they touch);
     // MLE is judged on peak resident memory instead.
     let mem = (2 * req.memory_limit_mb + 64) * 1024 * 1024;
-    let address_space = os.limit_address_space;
+    let address_space = os.limit_address_space && req.limit_address_space;
     // The hard stack limit may be below `mem` (macOS: 64MB) and cannot be raised.
     let stack = mem.min(hard_limit(libc::RLIMIT_STACK));
     let mut cmd = Command::new(&req.argv[0]);

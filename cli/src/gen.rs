@@ -8,6 +8,7 @@ use std::process::{Command, Stdio};
 use sha2::{Digest, Sha256};
 
 use crate::compile::{self, CompileError, Program, Role};
+use crate::lang::Language;
 use crate::config::ToolConfig;
 use crate::platform::{Current, Platform};
 use crate::problem::Problem;
@@ -267,6 +268,7 @@ fn check_samples(problem: &Problem, cfg: &ToolConfig) -> Result<(), String> {
             cwd: work.clone(),
             time_limit_ms: problem.config.time_limit_ms,
             memory_limit_mb: problem.config.memory_limit_mb,
+            limit_address_space: model.lang != Language::Java,
             stop: None,
         };
         let r = runner::run(&req).map_err(|e| format!("running model solution: {e}"))?;

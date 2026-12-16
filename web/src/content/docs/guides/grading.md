@@ -7,7 +7,7 @@ sidebar:
 
 ## Expected verdicts
 
-For each file in `solutions/` (C++, C or Python), mietc takes the expected verdict from the first of these that applies:
+For each file in `solutions/` (C++, C, Python or Java), mietc takes the expected verdict from the first of these that applies:
 
 1. An entry for that file in the solutions list of config.json, with its path relative to `solutions/`.
 2. The folder it's in: `ac/`, `wa/`, `tle/`, `rte/` or `incorrect/`.
@@ -29,11 +29,15 @@ A compile error satisfies nothing.
 
 ## How a run is judged
 
-The time limit is CPU time, taken from config.json and multiplied by `python.time_multiplier` for Python solutions. A wall-clock limit of twice the time limit plus one second catches programs that sleep or wait for input.
+The time limit is CPU time, taken from config.json and multiplied by `python.time_multiplier` for Python solutions and `java.time_multiplier` for Java solutions. A wall-clock limit of twice the time limit plus one second catches programs that sleep or wait for input.
 
 A program whose peak memory goes over the memory limit gets MLE. On macOS the limit isn't enforced while the program runs (macOS ignores it), but the verdict still uses the peak, so MLE is reported all the same. Output over 256 MB counts as WA, so a runaway print loop can't fill your disk.
 
 Solutions get a stack as large as the memory limit, as on the judge, so deep recursion works. On Linux mietc raises the stack limit. Windows (where MinGW gives 1 MB) and macOS (where the limit stops at 64 MB) need the stack size built into the program, so mietc adds it when compiling, up to 512 MB on macOS.
+
+Each language runs the way DOMjudge's default language settings run it. Python solutions run under PyPy (`pypy3`) when it's installed; without it mietc falls back to CPython and warns once, since CPython is often several times slower than the judge. A Python file that doesn't compile (a syntax error, or `return` outside a function) gets CE, as on DOMjudge.
+
+Java solutions are compiled with `javac -encoding UTF-8`, and the entry point is the class with `public static void main(String[] args)`, whatever the file is called. The JVM gets the memory limit minus 128 MB as heap (`-Xms` and `-Xmx`), a 64 MB stack (`-Xss64m`) and the serial garbage collector, as DOMjudge sets it, so a problem needs more than 128 MB of memory for Java. The memory used is the whole JVM's, so expect about 40 MB even for a tiny program.
 
 The output is judged by the scorer, or token by token when there is none. The same scorer checks the samples during `mietc gen`. In an interactive problem the communicator decides: once it exits, a solution that is still running is stopped and the communicator's verdict stands.
 

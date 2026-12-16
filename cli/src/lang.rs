@@ -5,6 +5,7 @@ pub enum Language {
     Cpp,
     C,
     Python,
+    Java,
 }
 
 impl Language {
@@ -13,6 +14,7 @@ impl Language {
             "cpp" | "cc" => Some(Language::Cpp),
             "c" => Some(Language::C),
             "py" => Some(Language::Python),
+            "java" => Some(Language::Java),
             _ => None,
         }
     }
@@ -29,6 +31,7 @@ mod tests {
         assert_eq!(Language::from_path(Path::new("a.cc")), Some(Language::Cpp));
         assert_eq!(Language::from_path(Path::new("a.c")), Some(Language::C));
         assert_eq!(Language::from_path(Path::new("a.py")), Some(Language::Python));
+        assert_eq!(Language::from_path(Path::new("Main.java")), Some(Language::Java));
         assert_eq!(Language::from_path(Path::new("notes.txt")), None);
     }
 }

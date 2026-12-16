@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 use crate::assets;
 use crate::check;
 use crate::config::ToolConfig;
+use crate::java;
 use crate::lang::Language;
 use crate::platform::{Current, Platform};
 use crate::problem::Problem;
@@ -81,11 +82,10 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
     };
 
     if lang == Language::Python {
-        let python = toolchain::find(&cfg.python.command, &format!("run {name}"), "python.command")
-            .map_err(CompileError::Tool)?;
+        let python = toolchain::python(&cfg.python, &format!("run {name}")).map_err(CompileError::Tool)?;
         let python = python.to_string_lossy().to_string();
-        // Syntax check without writing __pycache__ next to the source.
-        let check = "import ast,sys; ast.parse(open(sys.argv[1],'rb').read(), sys.argv[1])";
+        // What DOMjudge's `python -m py_compile` checks, without writing __pycache__ next to the source.
+        let check = "import sys; compile(open(sys.argv[1],'rb').read(), sys.argv[1], 'exec')";
         let out = Command::new(&python).args(["-c", check]).arg(src).output()
             .map_err(|e| CompileError::Tool(format!("{python}: {e}")))?;
         if !out.status.success() {
@@ -95,6 +95,10 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
         return Ok(Compiled { program: Program { lang, argv }, fresh: true });
     }
 
+    if lang == Language::Java {
+        return compile_java(problem, src, &name, cfg);
+    }
+
     let (compiler, mut args): (PathBuf, Vec<String>) = match (lang, role) {
         (Language::C, _) => (tool(&cfg.c.compiler, "c.compiler")?, cfg.c.solution.flags.clone()),
         (Language::Cpp, Role::Solution) => (tool(&cfg.cpp.compiler, "cpp.compiler")?, cfg.cpp.solution.flags.clone()),
@@ -102,7 +106,7 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
             (tool(&cfg.cpp.compiler, "cpp.compiler")?, cfg.cpp.scorer.flags.clone())
         }
         (Language::Cpp, Role::Spec) => (tool(&cfg.cpp.compiler, "cpp.compiler")?, cfg.cpp.spec.flags.clone()),
-        (Language::Python, _) => unreachable!(),
+        (Language::Python | Language::Java, _) => unreachable!(),
     };
 
     args.extend(stack_flags(role, problem.config.memory_limit_mb));
@@ -151,6 +155,61 @@ pub fn compile(problem: &Problem, src: &Path, role: Role, cfg: &ToolConfig) -> R
     }
     fs::write(&hash_file, hash).map_err(|e| CompileError::Tool(e.to_string()))?;
     Ok(Compiled { program, fresh: true })
+}
+
+/// javac into a folder of its own, then run the class with `main`, as DOMjudge does.
+fn compile_java(problem: &Problem, src: &Path, name: &str, cfg: &ToolConfig) -> Result<Compiled, CompileError> {
+    let javac = toolchain::find(&cfg.java.compiler, &format!("compile {name}"), "java.compiler").map_err(CompileError::Tool)?;
+    let java = toolchain::find(&cfg.java.command, &format!("run {name}"), "java.command").map_err(CompileError::Tool)?;
+    let jvm = java::jvm_flags(problem.config.memory_limit_mb).map_err(CompileError::Tool)?;
+    let args = &cfg.java.solution.flags;
+
+    let work = problem.work_dir().map_err(CompileError::Tool)?;
+    let build = work.join("build");
+    let classes = build.join(format!("{}_classes", name.replace(['/', '.'], "_")));
+    fs::create_dir_all(&build).map_err(|e| CompileError::Tool(e.to_string()))?;
+
+    let mut hasher = Sha256::new();
+    hasher.update(fs::read(src).map_err(|e| CompileError::Tool(format!("{name}: {e}")))?);
+    hasher.update(javac.to_string_lossy().as_bytes());
+    for a in args {
+        hasher.update(a.as_bytes());
+        hasher.update([0]);
+    }
+    let hash = format!("{:x}", hasher.finalize());
+    let hash_file = PathBuf::from(format!("{}.hash", classes.display()));
+    let main_file = PathBuf::from(format!("{}.main", classes.display()));
+    let program = |main: String| {
+        let mut argv = vec![java.to_string_lossy().to_string()];
+        argv.extend(jvm.iter().cloned());
+        argv.extend(["-cp".into(), classes.to_string_lossy().to_string(), main]);
+        Program { lang: Language::Java, argv }
+    };
+    if fs::read_to_string(&hash_file).ok().as_deref() == Some(hash.as_str()) {
+        if let Ok(main) = fs::read_to_string(&main_file) {
+            return Ok(Compiled { program: program(main), fresh: false });
+        }
+    }
+
+    // Fresh folder: classes of an earlier version must not be picked as the entry point.
+    let _ = fs::remove_file(&hash_file);
+    let _ = fs::remove_dir_all(&classes);
+    fs::create_dir_all(&classes).map_err(|e| CompileError::Tool(e.to_string()))?;
+    let out = Command::new(&javac)
+        .args(args)
+        .arg("-d")
+        .arg(&classes)
+        .arg(src)
+        .output()
+        .map_err(|e| CompileError::Tool(format!("{}: {e}", javac.display())))?;
+    if !out.status.success() {
+        let log = String::from_utf8_lossy(&out.stderr).to_string() + &String::from_utf8_lossy(&out.stdout);
+        return Err(CompileError::Failed { log });
+    }
+    let main = java::detect_main(&classes).map_err(|log| CompileError::Failed { log })?;
+    fs::write(&main_file, &main).map_err(|e| CompileError::Tool(e.to_string()))?;
+    fs::write(&hash_file, hash).map_err(|e| CompileError::Tool(e.to_string()))?;
+    Ok(Compiled { program: program(main), fresh: true })
 }
 
 #[cfg(test)]

@@ -18,6 +18,10 @@ pub struct RunRequest {
     pub cwd: PathBuf,
     pub time_limit_ms: u64,
     pub memory_limit_mb: u64,
+    /// Cap virtual memory too (Unix RLIMIT_AS, with headroom). Off for the JVM,
+    /// which reserves far more address space than it uses; MLE is judged on
+    /// peak resident memory either way.
+    pub limit_address_space: bool,
     /// Set from another thread to kill the program early (interactive problems).
     pub stop: Option<Arc<AtomicBool>>,
 }
@@ -134,6 +138,7 @@ mod tests {
             cwd: dir.to_path_buf(),
             time_limit_ms: tl,
             memory_limit_mb: ml,
+            limit_address_space: true,
             stop: None,
         }
     }
@@ -199,7 +204,7 @@ mod tests {
     fn memory_over_limit_wins_over_time() {
         let q = RunRequest {
             argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
-            time_limit_ms: 1000, memory_limit_mb: 256, stop: None,
+            time_limit_ms: 1000, memory_limit_mb: 256, limit_address_space: true, stop: None,
         };
         let r = RunResult { cpu_ms: 1500, wall_ms: 1600, peak_mem_kb: 300 * 1024, exit: Exit::Code(0), killed_by_wall: false, output_limit_exceeded: false };
         assert_eq!(classify(&r, &q), Some(Verdict::Mle));
@@ -224,7 +229,7 @@ mod tests {
         // Windows cannot cap file size, so a print loop runs until the wall limit.
         let q = RunRequest {
             argv: vec![], stdin: PathBuf::new(), stdout: PathBuf::new(), cwd: PathBuf::new(),
-            time_limit_ms: 1000, memory_limit_mb: 256, stop: None,
+            time_limit_ms: 1000, memory_limit_mb: 256, limit_address_space: true, stop: None,
         };
         let r = RunResult { cpu_ms: 2500, wall_ms: 3000, peak_mem_kb: 1024, exit: Exit::Code(1), killed_by_wall: true, output_limit_exceeded: true };
         assert_eq!(classify(&r, &q), Some(Verdict::Wa));

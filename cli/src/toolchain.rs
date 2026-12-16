@@ -2,8 +2,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::config::PyCfg;
 use crate::platform::{Current, Platform};
+
+/// DOMjudge's default Python language runs PyPy.
+pub const PYPY: &str = "pypy3";
 
 /// Resolve `cmd` (a name on PATH or a path) to an executable.
 /// `purpose` and `cfg_key` only shape the error message.
@@ -28,6 +33,40 @@ pub fn find(cmd: &str, purpose: &str, cfg_key: &str) -> Result<PathBuf, String> 
         .ok_or_else(missing)
 }
 
+/// Interpreter for Python solutions: `python.command` when set, else pypy3
+/// (what DOMjudge runs), else the platform's CPython with a one-time warning.
+pub fn python(cfg: &PyCfg, purpose: &str) -> Result<PathBuf, String> {
+    pick_python(cfg.command.as_deref(), PYPY, purpose, || {
+        static WARNED: AtomicBool = AtomicBool::new(false);
+        if !WARNED.swap(true, Ordering::SeqCst) {
+            eprintln!(
+                "warning: {PYPY} not found, running Python with {}; DOMjudge runs {PYPY}, so times differ \
+                 (install {PYPY}, or set python.command in mietc.yaml to silence this)",
+                Current::DEFAULT_PYTHON
+            );
+        }
+    })
+}
+
+fn pick_python(command: Option<&str>, pypy: &str, purpose: &str, on_fallback: impl FnOnce()) -> Result<PathBuf, String> {
+    if let Some(cmd) = command {
+        return find(cmd, purpose, "python.command");
+    }
+    if let Ok(p) = find(pypy, purpose, "python.command") {
+        return Ok(p);
+    }
+    let p = find(Current::DEFAULT_PYTHON, purpose, "python.command")
+        .map_err(|_| format!("neither {pypy} nor {} found — needed to {purpose}; set python.command in mietc.yaml or add {pypy} to PATH", Current::DEFAULT_PYTHON))?;
+    on_fallback();
+    Ok(p)
+}
+
+/// Interpreter for verifier.py, which DOMjudge never runs: `python.command`
+/// when set, else the platform's CPython (verifiers may use CPython-only modules).
+pub fn verifier_python(cfg: &PyCfg) -> Result<PathBuf, String> {
+    find(cfg.command.as_deref().unwrap_or(Current::DEFAULT_PYTHON), "run verifier.py", "python.command")
+}
+
 /// First line of `<tool> --version`.
 pub fn version(tool: &Path) -> Option<String> {
     let out = Command::new(tool).arg("--version").output().ok()?;
@@ -43,6 +82,26 @@ mod tests {
     fn finds_sh_on_path() {
         if cfg!(unix) {
             assert!(find("sh", "x", "y").is_ok());
+        }
+    }
+
+    #[test]
+    fn python_prefers_explicit_command_then_pypy_then_cpython() {
+        if !cfg!(unix) {
+            return;
+        }
+        let mut fell_back = false;
+        // An explicit command is used as is, with no fallback.
+        assert!(pick_python(Some("sh"), "definitely-missing-pypy", "x", || fell_back = true).is_ok());
+        let e = pick_python(Some("definitely-missing-py"), "sh", "x", || fell_back = true).unwrap_err();
+        assert!(e.contains("definitely-missing-py not found"), "{e}");
+        // Found pypy: no fallback.
+        assert_eq!(pick_python(None, "sh", "x", || fell_back = true).unwrap(), find("sh", "x", "y").unwrap());
+        assert!(!fell_back);
+        // No pypy: CPython, and the caller is told.
+        if find(Current::DEFAULT_PYTHON, "x", "y").is_ok() {
+            pick_python(None, "definitely-missing-pypy", "x", || fell_back = true).unwrap();
+            assert!(fell_back);
         }
     }
 

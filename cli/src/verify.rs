@@ -16,7 +16,7 @@ pub fn verify(problem: &Problem, cfg: &ToolConfig, p: &Painter) -> Result<u8, St
     if !verifier.is_file() {
         return Err("verifier.py not found".into());
     }
-    let python = toolchain::find(&cfg.python.command, "run verifier.py", "python.command")?;
+    let python = toolchain::verifier_python(&cfg.python)?;
 
     let mut failed = false;
     let mut samples: Vec<PathBuf> = std::fs::read_dir(problem.dir.join("samples"))

@@ -7,6 +7,7 @@ mod init;
 mod grade;
 mod http;
 mod interactive;
+mod java;
 mod lang;
 mod output;
 mod platform;
@@ -262,16 +263,28 @@ fn cmd_config(path: &std::path::Path, jobs: Option<usize>) -> Result<u8, String>
     println!("  scorer:\n    flags: {}", list(&c.cpp.scorer.flags));
     println!("  spec:\n    flags: {}", list(&c.cpp.spec.flags));
     println!("c:\n  compiler: {}\n  solution:\n    flags: {}", c.c.compiler, list(&c.c.solution.flags));
-    println!("python:\n  command: {}\n  time_multiplier: {}", c.python.command, c.python.time_multiplier);
+    let python = c.python.command.clone().unwrap_or_else(|| format!("auto ({}, else {})", toolchain::PYPY, platform_python()));
+    println!("python:\n  command: {python}\n  time_multiplier: {}", c.python.time_multiplier);
+    println!("java:\n  compiler: {}\n  command: {}", c.java.compiler, c.java.command);
+    println!("  solution:\n    flags: {}\n  time_multiplier: {}", list(&c.java.solution.flags), c.java.time_multiplier);
     println!("grade:\n  jobs: {}", c.grade.jobs);
     println!("check:\n  warnings: {}", c.check.warnings);
     println!("tools:");
-    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.python.command, "python.command")] {
+    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.java.compiler, "java.compiler"), (&c.java.command, "java.command")] {
         match toolchain::find(cmd, "run mietc", key) {
             Ok(p) => println!("  {key}: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
             Err(_) => println!("  {key}: {cmd} not found"),
         }
     }
+    match toolchain::python(&c.python, "run Python solutions") {
+        Ok(p) => println!("  python.command: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
+        Err(e) => println!("  python.command: {e}"),
+    }
     println!("tcframe headers: {}", assets::tcframe_home()?.join("include").display());
     Ok(0)
+}
+
+fn platform_python() -> &'static str {
+    use platform::Platform;
+    <platform::Current as Platform>::DEFAULT_PYTHON
 }

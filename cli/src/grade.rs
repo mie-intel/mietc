@@ -83,10 +83,12 @@ impl<'a> Judge<'a> {
             Err(CompileError::Portability(_)) => return Ok(SolutionReport::ce(true)),
             Err(CompileError::Tool(e)) => return Err(e),
         };
-        let mut tl = self.problem.config.time_limit_ms;
-        if program.lang == Language::Python {
-            tl = (tl as f64 * self.cfg.python.time_multiplier).round() as u64;
-        }
+        let multiplier = match program.lang {
+            Language::Python => self.cfg.python.time_multiplier,
+            Language::Java => self.cfg.java.time_multiplier,
+            Language::Cpp | Language::C => 1.0,
+        };
+        let tl = (self.problem.config.time_limit_ms as f64 * multiplier).round() as u64;
         let ml = self.problem.config.memory_limit_mb;
         let out_dir = self.problem.work_dir()?.join("out").join(sol.rel_name.replace(['/', '.'], "_"));
         // Fresh folder per run: outputs of earlier runs must not pile up.
@@ -106,6 +108,7 @@ impl<'a> Judge<'a> {
                     cwd: out_dir.clone(),
                     time_limit_ms: tl,
                     memory_limit_mb: ml,
+                    limit_address_space: program.lang != Language::Java,
                     stop: None,
                 };
                 let r = runner::run(&req).map_err(|e| format!("running {}: {e}", sol.rel_name))?;
