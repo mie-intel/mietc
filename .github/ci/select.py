@@ -21,6 +21,7 @@ RULES = [
     ("cpp/test/windows/", {WINDOWS}),
     ("web/", set()),
     ("docs/", set()),
+    ("ci/", set()),
     (".github/workflows/web.yml", set()),
     (".github/assets/", set()),
 ]
