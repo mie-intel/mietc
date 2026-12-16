@@ -1,6 +1,6 @@
 /*
  * mietc docs theme, following mieintel.dev:
- *   dark  = Catppuccin Mocha (crust page, mantle chrome, mauve accent)
+ *   dark  = Catppuccin Mocha (base page, mantle chrome, mauve accent)
  *   light = warm paper (cream page, maroon accent)
  * Fonts: Plus Jakarta Sans for text, JetBrains Mono for code.
  */
@@ -12,29 +12,32 @@
 	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
 	/* Dark (default). Grays run light → dark, as Starlight expects. */
-	--sl-color-white: #cdd6f4; /* Text */
-	--sl-color-gray-1: #cdd6f4;
-	--sl-color-gray-2: #bac2de; /* Subtext1 */
+	/* Reading comfort: a Base page rather than near-black Crust, and body text
+	   at ~9:1 instead of ~13:1, so letters don't glow (halation). */
+	--sl-color-white: #cdd6f4; /* Text: headings */
+	--sl-color-gray-1: #c6cde3;
+	--sl-color-gray-2: #b8bfd3; /* body text */
 	--sl-color-gray-3: #9399b2; /* Overlay2 */
 	--sl-color-gray-4: #6c7086; /* Overlay0 */
 	--sl-color-gray-5: #313244; /* Surface0 */
-	--sl-color-gray-6: #1e1e2e; /* Base */
-	--sl-color-black: #11111b; /* Crust */
+	--sl-color-gray-6: #262637;
+	--sl-color-black: #1e1e2e; /* Base */
 
 	--sl-color-accent-low: #2a2140;
 	--sl-color-accent: #cba6f7; /* Mauve */
 	--sl-color-accent-high: #e4d3fb;
 
 	--sl-color-bg-nav: color-mix(in srgb, #181825 82%, transparent); /* Mantle */
-	--sl-color-bg-sidebar: #141420;
-	--sl-color-bg-inline-code: #232336;
-	--sl-color-hairline: #232336;
-	--sl-color-hairline-light: #2c2c40;
+	--sl-color-bg-sidebar: #181825; /* Mantle */
+	/* Inline code: told apart by its font and a visible chip, not by hue. */
+	--sl-color-bg-inline-code: #2a2b3d;
+	--mie-code-ink: #d4cfe0;
+	--sl-color-hairline: #2a2b3d;
+	--sl-color-hairline-light: #313244;
 
-	--mie-ink-accent: #f5c2e7; /* Pink: code in headings, small accents */
-	--mie-glow: color-mix(in srgb, #cba6f7 9%, transparent);
-	--mie-glow-2: color-mix(in srgb, #f5e0dc 4%, transparent);
-	--mie-grid: color-mix(in srgb, #cba6f7 3.2%, transparent);
+	--mie-ink-accent: #f5c2e7; /* Pink: small accents */
+	--mie-glow: color-mix(in srgb, #cba6f7 5%, transparent);
+	--mie-glow-2: color-mix(in srgb, #f5e0dc 2.5%, transparent);
 	--mie-ok: #a6e3a1;
 	--mie-bad: #f38ba8;
 	--mie-warn: #f9e2af;
@@ -63,15 +66,16 @@
 }
 
 :root[data-theme='light'] {
-	--sl-color-white: #241512; /* ink */
-	--sl-color-gray-1: #2c1d18;
-	--sl-color-gray-2: #3f2e26;
+	/* Softer ink (~9:1 on paper) so long pages read calmer. */
+	--sl-color-white: #2a1c17; /* ink: headings */
+	--sl-color-gray-1: #33241e;
+	--sl-color-gray-2: #4a3a31; /* body text */
 	--sl-color-gray-3: #6b5a4a;
 	--sl-color-gray-4: #a08f78;
 	--sl-color-gray-5: #ddd1bb;
 	--sl-color-gray-6: #ece3d1;
 	--sl-color-gray-7: #f2ebdd;
-	--sl-color-black: #f6f0e4; /* paper */
+	--sl-color-black: #f7f2e8; /* paper */
 
 	--sl-color-accent-low: #efd9d3;
 	--sl-color-accent: #8c2333; /* maroon */
@@ -79,35 +83,31 @@
 
 	--sl-color-bg-nav: color-mix(in srgb, #f2ebdd 85%, transparent);
 	--sl-color-bg-sidebar: #f3ecdf;
-	--sl-color-bg-inline-code: #ebe1cc;
+	--sl-color-bg-inline-code: #ebe3d2;
+	--mie-code-ink: #3b2a22;
 	--sl-color-hairline: #e3d8c3;
 	--sl-color-hairline-light: #e8decb;
 	--sl-color-hairline-shade: #e3d8c3;
 
 	--mie-ink-accent: #8c2333;
-	--mie-glow: color-mix(in srgb, #8c2333 6%, transparent);
-	--mie-glow-2: color-mix(in srgb, #dc6e00 4%, transparent);
-	--mie-grid: color-mix(in srgb, #8c2333 4%, transparent);
+	--mie-glow: color-mix(in srgb, #8c2333 3.5%, transparent);
+	--mie-glow-2: color-mix(in srgb, #dc6e00 2.5%, transparent);
 	--mie-ok: #1d6b3f;
 	--mie-bad: #a6394a;
 	--mie-warn: #9a5518;
 	--mie-term: #efe7d6;
 }
 
-/* ── Page surface: faint 40px grid + two ambient glows ──────────────────── */
+/* ── Page surface: plain, with two faint still glows ─────────────────────── */
 
+/* No grid behind the text: lines under prose are noise the eye keeps reading. */
 body {
 	background-color: var(--sl-color-black);
-	background-image:
-		linear-gradient(var(--mie-grid) 1px, transparent 1px),
-		linear-gradient(90deg, var(--mie-grid) 1px, transparent 1px);
-	background-size: 40px 40px;
-	background-attachment: fixed;
 	-webkit-font-smoothing: antialiased;
 	font-feature-settings: 'ss01';
 }
 
-/* Ambient glows on their own layer so they can drift slowly. */
+/* Ambient glows on their own layer; they stay still. */
 body::before {
 	content: '';
 	position: fixed;
@@ -117,15 +117,6 @@ body::before {
 	background:
 		radial-gradient(ellipse 50% 36% at 84% 12%, var(--mie-glow), transparent 62%),
 		radial-gradient(ellipse 40% 32% at 14% 88%, var(--mie-glow-2), transparent 55%);
-	animation: drift 26s ease-in-out infinite alternate;
-}
-@keyframes drift {
-	from {
-		transform: translate3d(0, 0, 0) scale(1);
-	}
-	to {
-		transform: translate3d(-3%, 4%, 0) scale(1.06);
-	}
 }
 
 ::selection {
@@ -239,15 +230,15 @@ h1#_top,
 	font-weight: 650;
 }
 
-/* Code in headings: same weight and optical size as the heading, no
-   chip background, accent ink. Monospace runs wide, so shrink it a bit. */
+/* Code in headings: same weight, optical size and ink as the heading, no
+   chip: the monospace font is enough. Monospace runs wide, so shrink it a bit. */
 .sl-markdown-content :is(h1, h2, h3, h4, h5, h6) code:not(pre code) {
 	font-size: 0.86em;
 	font-weight: 600;
 	background: none;
 	padding: 0;
 	margin: 0;
-	color: var(--mie-ink-accent);
+	color: inherit;
 	letter-spacing: -0.02em;
 	border: 0;
 }
@@ -280,13 +271,15 @@ h1#_top,
 	text-decoration-color: currentColor;
 }
 
-/* Inline code: a light tint, no border, so code-heavy sentences stay readable. */
+/* Inline code: a solid, quiet chip and a neutral ink a step from the body
+   text, so code-heavy sentences read evenly; color stays for links only. */
 .sl-markdown-content code:not(pre code) {
 	border-radius: 0.25rem;
 	font-size: 0.85em;
 	padding: 0.05em 0.3em;
 	border: 0;
-	background-color: color-mix(in srgb, var(--sl-color-bg-inline-code) 60%, transparent);
+	color: var(--mie-code-ink);
+	background-color: var(--sl-color-bg-inline-code);
 }
 
 .sl-markdown-content strong {
