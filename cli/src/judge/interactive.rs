@@ -8,10 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::compile::Program;
+use crate::lang::compile::Program;
+use crate::lang::Language;
 use crate::platform::{Current, Platform};
-use crate::runner::{self, Exit, RunRequest, RunResult};
-use crate::verdict::Verdict;
+use crate::judge::runner::{self, Exit, RunRequest, RunResult};
+use crate::judge::verdict::Verdict;
 
 pub fn run(
     solution: &Program,
@@ -78,6 +79,7 @@ pub fn run(
         cwd: cwd.to_path_buf(),
         time_limit_ms,
         memory_limit_mb,
+        limit_address_space: solution.lang != Language::Java,
         stop: Some(stop.clone()),
     };
     let run = runner::run_with_stdio(&req, to_solution, from_solution);

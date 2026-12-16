@@ -29,6 +29,7 @@ grades every solution against the verdict it should get.
 | [`cli/`](cli/)       | The `mietc` command-line tool (Rust).                          |
 | [`cpp/`](cpp/)       | The C++ generator library (tcframe API), with Windows support. |
 | [`python/`](python/) | The same generator API in Python.                              |
+| [`skills/`](skills/) | The mietc skill for AI agents (`mietc skill install`).         |
 | [`web/`](web/)       | The documentation website (Astro Starlight).                   |
 
 ## Credits

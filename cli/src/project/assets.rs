@@ -8,9 +8,9 @@ use sha2::{Digest, Sha256};
 
 static TCFRAME_INCLUDE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../cpp/include");
 pub static INIT_TEMPLATES: Dir = include_dir!("$CARGO_MANIFEST_DIR/assets/init");
-pub static DEFAULT_SCORER_CPP: &str = include_str!("../assets/default_scorer.cpp");
-pub static MIETC_YAML_TEMPLATE: &str = include_str!("../assets/mietc.yaml");
-static TCFRAME_RUNNER_CPP: &str = include_str!("../../cpp/src/tcframe/runner.cpp");
+pub static DEFAULT_SCORER_CPP: &str = include_str!("../../assets/default_scorer.cpp");
+pub static MIETC_YAML_TEMPLATE: &str = include_str!("../../assets/mietc.yaml");
+static TCFRAME_RUNNER_CPP: &str = include_str!("../../../cpp/src/tcframe/runner.cpp");
 
 fn embedded_hash() -> String {
     fn walk(d: &Dir, h: &mut Sha256) {

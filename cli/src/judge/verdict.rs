@@ -1,6 +1,6 @@
 //! Verdicts a run can get, and the verdict a solution is expected to get.
 
-pub use crate::problem::SolutionEntry;
+pub use crate::project::problem::SolutionEntry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {

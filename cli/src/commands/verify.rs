@@ -4,19 +4,19 @@ use std::fs::File;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use crate::compile;
-use crate::config::ToolConfig;
-use crate::gen;
-use crate::output::Painter;
-use crate::problem::Problem;
-use crate::toolchain;
+use crate::lang::compile;
+use crate::project::config::ToolConfig;
+use crate::commands::gen;
+use crate::util::output::Painter;
+use crate::project::problem::Problem;
+use crate::lang::toolchain;
 
 pub fn verify(problem: &Problem, cfg: &ToolConfig, p: &Painter) -> Result<u8, String> {
     let verifier = problem.dir.join("verifier.py");
     if !verifier.is_file() {
         return Err("verifier.py not found".into());
     }
-    let python = toolchain::find(&cfg.python.command, "run verifier.py", "python.command")?;
+    let python = toolchain::verifier_python(&cfg.python)?;
 
     let mut failed = false;
     let mut samples: Vec<PathBuf> = std::fs::read_dir(problem.dir.join("samples"))

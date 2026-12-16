@@ -58,7 +58,7 @@ impl Source {
     /// One file, `rel` relative to the template root (`/` separators). Errors name the URL or path.
     pub fn read(&self, rel: &str) -> Result<Vec<u8>, String> {
         match self {
-            Source::Url(base) => crate::http::get(&format!("{base}{rel}"), crate::http::TIMEOUT).map_err(|e| e.msg),
+            Source::Url(base) => crate::util::http::get(&format!("{base}{rel}"), crate::util::http::TIMEOUT).map_err(|e| e.msg),
             Source::Dir(dir) => {
                 let path = dir.join(safe_rel_path(rel)?);
                 std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
@@ -84,9 +84,9 @@ pub fn find<'a>(index: &'a [TemplateInfo], name: &str) -> Result<&'a TemplateInf
 
 /// Refuse a template that needs a newer mietc than `current`.
 pub fn check_version(t: &TemplateInfo, current: &str) -> Result<(), String> {
-    let min = crate::version::parse(&t.min_mietc)
+    let min = crate::util::version::parse(&t.min_mietc)
         .ok_or_else(|| format!("template '{}' has an invalid min_mietc '{}'", t.name, t.min_mietc))?;
-    let cur = crate::version::parse(current).ok_or_else(|| format!("invalid mietc version '{current}'"))?;
+    let cur = crate::util::version::parse(current).ok_or_else(|| format!("invalid mietc version '{current}'"))?;
     if cur < min {
         return Err(format!(
             "template '{}' needs mietc {} or newer (you have {current})\n       update: https://github.com/mie-intel/mietc/releases",
@@ -184,7 +184,7 @@ mod tests {
             ("/t/index.json".to_string(), 200, index.as_bytes().to_vec()),
             ("/t/a/x".to_string(), 200, b"hello".to_vec()),
         ];
-        format!("{}/t", crate::http::fake::serve(routes, hang).base)
+        format!("{}/t", crate::util::http::fake::serve(routes, hang).base)
     }
 
     #[test]
@@ -200,7 +200,7 @@ mod tests {
     fn url_source_times_out() {
         let base = serve(true);
         let start = std::time::Instant::now();
-        let e = crate::http::get(&format!("{base}/index.json"), std::time::Duration::from_secs(1)).unwrap_err().msg;
+        let e = crate::util::http::get(&format!("{base}/index.json"), std::time::Duration::from_secs(1)).unwrap_err().msg;
         assert!(start.elapsed() < std::time::Duration::from_secs(5), "took {:?}", start.elapsed());
         assert!(e.contains("/t/index.json"), "{e}");
     }

@@ -64,10 +64,10 @@ impl Problem {
     }
 
     pub fn model_solution(&self) -> Result<PathBuf, String> {
-        ["solution.cpp", "solution.c", "solution.py"]
+        ["solution.cpp", "solution.c", "solution.py", "solution.java"]
             .iter()
             .find_map(|n| self.existing(n))
-            .ok_or_else(|| format!("no model solution (solution.cpp/.c/.py) in {}", self.dir.display()))
+            .ok_or_else(|| format!("no model solution (solution.cpp/.c/.py/.java) in {}", self.dir.display()))
     }
 
     pub fn scorer(&self) -> Option<PathBuf> {

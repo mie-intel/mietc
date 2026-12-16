@@ -12,7 +12,7 @@ mietc works on one problem folder at a time. This is the default layout, and
 <slug>/
   config.json       limits, sample count, expected verdicts
   spec.cpp          the generator
-  solution.cpp      model solution (.cpp, .c or .py)
+  solution.cpp      model solution (.cpp, .c, .py or .java)
   scorer.cpp        optional output checker
   communicator.cpp  interactive problems only
   verifier.py       input checker

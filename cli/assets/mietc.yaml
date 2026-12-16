@@ -3,9 +3,12 @@
 
 cpp:
   # compiler: g++      # default: g++ (macOS: Homebrew's newest g++-NN)
-  # solution.cpp and solutions/**: match your DOMjudge C++ language settings.
+  # solution.cpp and solutions/**: DOMjudge's default C++ language, which runs
+  #   g++ -x c++ -Wall -O2 -static -pipe
+  # (no -std, so the compiler's own default; -static only changes linking).
+  # If your contest's DOMjudge adds flags (often -std=gnu++20), add them here.
   solution:
-    flags: [-std=gnu++20, -O2, -Wall, -pipe]
+    flags: [-Wall, -O2, -pipe]
   # scorer.cpp and communicator.cpp.
   scorer:
     flags: [-std=c++23, -O1, -Wall, -pedantic]
@@ -15,12 +18,25 @@ cpp:
 
 c:
   # compiler: gcc      # default: gcc (macOS: Homebrew's newest gcc-NN)
+  # DOMjudge's default C language: gcc -x c -Wall -O2 -static -pipe ... -lm
   solution:
-    flags: [-std=gnu11, -O2, -Wall, -pipe, -lm]
+    flags: [-Wall, -O2, -pipe, -lm]
 
 python:
-  # command: python3   # default: python3 (Windows: py)
+  # command: pypy3     # default: pypy3, as DOMjudge runs it; python3 (Windows: py)
+                       # with a warning when pypy3 is missing. verifier.py uses python3.
   time_multiplier: 1     # Python solutions get time_limit_ms x this
+
+java:
+  # compiler: javac    # default: javac
+  # command: java      # default: java
+  # DOMjudge's default Java language: javac -encoding UTF-8, then runs the class
+  # with `public static void main(String[])` using
+  #   java -Dfile.encoding=UTF-8 -XX:+UseSerialGC -Xss64m -Xms<heap> -Xmx<heap>
+  # where heap = memory_limit_mb - 128MB (mietc adds these run flags itself).
+  solution:
+    flags: [-encoding, UTF-8]
+  time_multiplier: 1     # Java solutions get time_limit_ms x this
 
 grade:
   # jobs: 4              # solutions graded in parallel (default: half the CPUs, at most 4);

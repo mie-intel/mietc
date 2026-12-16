@@ -14,6 +14,7 @@ pub struct ToolConfig {
     pub cpp: CppCfg,
     pub c: CCfg,
     pub python: PyCfg,
+    pub java: JavaCfg,
     pub grade: GradeCfg,
     pub check: CheckCfg,
 }
@@ -34,7 +35,16 @@ pub struct CCfg {
 
 #[derive(Debug, Clone)]
 pub struct PyCfg {
+    /// None: pypy3 (what DOMjudge runs), else the platform's CPython.
+    pub command: Option<String>,
+    pub time_multiplier: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct JavaCfg {
+    pub compiler: String,
     pub command: String,
+    pub solution: Flags,
     pub time_multiplier: f64,
 }
 
@@ -74,13 +84,20 @@ impl Default for ToolConfig {
         ToolConfig {
             cpp: CppCfg {
                 compiler: Current::default_cpp_compiler(),
-                solution: flags(&["-std=gnu++20", "-O2", "-Wall", "-pipe"]),
+                // DOMjudge's default C++ language: g++ -x c++ -Wall -O2 -static -pipe
+                // (no -std: the compiler's default; -static only changes linking).
+                solution: flags(&["-Wall", "-O2", "-pipe"]),
                 scorer: flags(&["-std=c++23", "-O1", "-Wall", "-pedantic"]),
                 spec: flags(&["-std=c++20", "-O2"]),
             },
-            c: CCfg { compiler: Current::default_c_compiler(), solution: flags(&["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]) },
-            python: PyCfg {
-                command: Current::DEFAULT_PYTHON.into(),
+            // DOMjudge's default C language: gcc -x c -Wall -O2 -static -pipe ... -lm
+            c: CCfg { compiler: Current::default_c_compiler(), solution: flags(&["-Wall", "-O2", "-pipe", "-lm"]) },
+            python: PyCfg { command: None, time_multiplier: 1.0 },
+            // DOMjudge's default Java language: javac -encoding UTF-8 -sourcepath . -d .
+            java: JavaCfg {
+                compiler: "javac".into(),
+                command: "java".into(),
+                solution: flags(&["-encoding", "UTF-8"]),
                 time_multiplier: 1.0,
             },
             // More parallel runs than this distort timings enough to flip verdicts
@@ -98,6 +115,7 @@ struct PartialFile {
     cpp: Option<PartialCpp>,
     c: Option<PartialC>,
     python: Option<PartialPy>,
+    java: Option<PartialJava>,
     grade: Option<PartialGrade>,
     check: Option<PartialCheck>,
 }
@@ -122,6 +140,15 @@ struct PartialC {
 #[serde(deny_unknown_fields)]
 struct PartialPy {
     command: Option<String>,
+    time_multiplier: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PartialJava {
+    compiler: Option<String>,
+    command: Option<String>,
+    solution: Option<PartialFlags>,
     time_multiplier: Option<f64>,
 }
 
@@ -168,8 +195,16 @@ impl ToolConfig {
             set_flags(&mut self.c.solution, c.solution);
         }
         if let Some(py) = p.python {
-            set(&mut self.python.command, py.command);
+            if py.command.is_some() {
+                self.python.command = py.command;
+            }
             set(&mut self.python.time_multiplier, py.time_multiplier);
+        }
+        if let Some(j) = p.java {
+            set(&mut self.java.compiler, j.compiler);
+            set(&mut self.java.command, j.command);
+            set_flags(&mut self.java.solution, j.solution);
+            set(&mut self.java.time_multiplier, j.time_multiplier);
         }
         if let Some(g) = p.grade {
             set(&mut self.grade.jobs, g.jobs);
@@ -221,11 +256,16 @@ mod tests {
         let prob = tmp.path().join("prob");
         fs::create_dir(&prob).unwrap();
         let c = load(&prob, &none()).unwrap();
-        assert_eq!(c.config.cpp.solution.flags, ["-std=gnu++20", "-O2", "-Wall", "-pipe"]);
+        assert_eq!(c.config.cpp.solution.flags, ["-Wall", "-O2", "-pipe"]);
         assert_eq!(c.config.cpp.scorer.flags, ["-std=c++23", "-O1", "-Wall", "-pedantic"]);
         assert_eq!(c.config.cpp.spec.flags, ["-std=c++20", "-O2"]);
-        assert_eq!(c.config.c.solution.flags, ["-std=gnu11", "-O2", "-Wall", "-pipe", "-lm"]);
+        assert_eq!(c.config.c.solution.flags, ["-Wall", "-O2", "-pipe", "-lm"]);
+        assert_eq!(c.config.python.command, None);
         assert_eq!(c.config.python.time_multiplier, 1.0);
+        assert_eq!(c.config.java.compiler, "javac");
+        assert_eq!(c.config.java.command, "java");
+        assert_eq!(c.config.java.solution.flags, ["-encoding", "UTF-8"]);
+        assert_eq!(c.config.java.time_multiplier, 1.0);
         assert!((1..=4).contains(&c.config.grade.jobs), "{}", c.config.grade.jobs);
         assert!(c.config.check.warnings);
         assert!(c.sources.is_empty());
@@ -254,6 +294,24 @@ mod tests {
         assert_eq!(c.config.cpp.solution.flags, ["-O3"]);
         assert_eq!(c.config.cpp.scorer.flags, ["-std=c++23", "-O1", "-Wall", "-pedantic"]);
         assert_eq!(c.sources, [tmp.path().join("mietc.yaml"), prob.join("mietc.yaml")]);
+    }
+
+    #[test]
+    fn python_and_java_keys() {
+        let tmp = tempfile::tempdir().unwrap();
+        let prob = tmp.path().join("prob");
+        fs::create_dir(&prob).unwrap();
+        fs::write(
+            prob.join("mietc.yaml"),
+            "python:\n  command: python3\njava:\n  compiler: /jdk/bin/javac\n  solution:\n    flags: [-g]\n  time_multiplier: 2\n",
+        )
+        .unwrap();
+        let c = load(&prob, &none()).unwrap().config;
+        assert_eq!(c.python.command.as_deref(), Some("python3"));
+        assert_eq!(c.java.compiler, "/jdk/bin/javac");
+        assert_eq!(c.java.command, "java");
+        assert_eq!(c.java.solution.flags, ["-g"]);
+        assert_eq!(c.java.time_multiplier, 2.0);
     }
 
     #[test]

@@ -4,8 +4,8 @@ use std::fs;
 
 use serde_json::{json, Value};
 
-use crate::problem::Problem;
-use crate::verdict::{self, Expected, ExpectedSource};
+use crate::project::problem::Problem;
+use crate::judge::verdict::{self, Expected, ExpectedSource};
 
 pub fn sync(problem: &Problem) -> Result<u8, String> {
     let path = problem.dir.join("config.json");

@@ -9,7 +9,7 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
-use crate::runner::{Exit, RunRequest, RunResult};
+use crate::judge::runner::{Exit, RunRequest, RunResult};
 
 pub trait Platform {
     /// Rust target triple of the release build; the release's plain binary is

@@ -62,3 +62,28 @@ fn python_syntax_error_is_compile_error_and_writes_nothing() {
     assert!((stdout(&o) + &stderr(&o)).contains("compile error: solutions/ac/py_ok.py"));
     assert!(!dir.join("solutions/ac/__pycache__").exists(), "must not write into tracked folders");
 }
+
+#[test]
+fn python_compile_errors_beyond_syntax_are_compile_errors() {
+    // DOMjudge's py_compile rejects this; a plain parse would not.
+    let (_t, dir) = problem("aplusb");
+    fs::write(dir.join("solutions/ac/py_ok.py"), "return 1\n").unwrap();
+    let o = mietc(&dir).args(["compile", "solutions"]).output().unwrap();
+    assert!(!o.status.success());
+    assert!((stdout(&o) + &stderr(&o)).contains("compile error: solutions/ac/py_ok.py"));
+}
+
+#[test]
+fn python_falls_back_to_cpython_with_one_warning() {
+    let pypy = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("pypy3").is_file()));
+    if pypy {
+        return;
+    }
+    let (_t, dir) = problem("aplusb");
+    let o = mietc(&dir).args(["compile", "solutions"]).output().unwrap();
+    assert!(o.status.success(), "{}", stderr(&o));
+    assert_eq!(stderr(&o).matches("pypy3 not found").count(), 1, "{}", stderr(&o));
+    fs::write(dir.join("mietc.yaml"), "python:\n  command: python3\n").unwrap();
+    let o = mietc(&dir).args(["compile", "solutions"]).output().unwrap();
+    assert!(!stderr(&o).contains("pypy3"), "{}", stderr(&o));
+}

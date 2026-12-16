@@ -23,6 +23,8 @@ Each command works on the current folder, or on the problem folder you give as i
 | `mietc config --init` | Write a default mietc.yaml, with comments, into the current folder. |
 | `mietc update [version]` | Install the latest release, or the version you name. See [Updates](/updates/). |
 | `mietc update --check` | Show the installed and the latest version. |
+| `mietc skill install` | Install the skill that teaches AI agents to use mietc. See [Working with AI agents](/guides/ai-agents/). |
+| `mietc skill print` | Print the skill, to paste into an agent. |
 
 ## Options
 

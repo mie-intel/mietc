@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::compile::Role;
+use crate::lang::compile::Role;
 use crate::lang::Language;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,6 +93,9 @@ pub fn scan_text(text: &str, file: &Path, dir: Option<&Path>, role: Role, lang: 
     let originals: Vec<&str> = text.lines().collect();
     let allowed = |line: usize| originals.get(line - 1).is_some_and(|l| l.trim_end().ends_with(ALLOW));
 
+    if lang == Language::Java {
+        return out;
+    }
     if lang == Language::Python {
         for (i, l) in originals.iter().enumerate() {
             let code = l.split('#').next().unwrap_or("");
@@ -255,7 +258,7 @@ fn identifiers(code: &str) -> Vec<(&str, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compile::Role;
+    use crate::lang::compile::Role;
     use crate::lang::Language::{Cpp, Python};
 
     fn scan_src(text: &str, role: Role, lang: Language) -> Vec<Finding> {

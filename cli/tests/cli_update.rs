@@ -52,7 +52,8 @@ fn run(exe: &PathBuf, base: &str, args: &[&str]) -> Output {
 fn standard(base: &str, sums_body: Vec<u8>) -> Vec<(String, u16, Vec<u8>)> {
     vec![
         ("/r/latest".into(), 200, release(base, "mietc-v9.9.9", true)),
-        ("/r/tags/mietc-v0.2.0".into(), 200, release(base, "mietc-v0.2.0", true)),
+        // The running version, for `mietc update <current version>`.
+        (format!("/r/tags/mietc-v{}", env!("CARGO_PKG_VERSION")), 200, release(base, &format!("mietc-v{}", env!("CARGO_PKG_VERSION")), true)),
         ("/dl/bin".into(), 200, NEW.to_vec()),
         ("/dl/SHA256SUMS".into(), 200, sums_body),
     ]

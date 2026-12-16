@@ -1,31 +1,18 @@
-mod assets;
-mod check;
-mod compile;
-mod config;
-mod gen;
-mod init;
-mod grade;
-mod http;
-mod interactive;
+mod commands;
+mod judge;
 mod lang;
-mod output;
 mod platform;
-mod problem;
-mod runner;
-mod scoring;
-mod sync;
-mod template;
-mod toolchain;
-mod update;
-mod verdict;
-mod verify;
-mod version;
+mod project;
+mod util;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use output::ColorChoice;
+use commands::{gen, grade, init, skill, sync, update, verify};
+use lang::{check, compile, toolchain};
+use project::{assets, config, problem, template};
+use util::output::{self, ColorChoice};
 
 #[derive(Parser)]
 #[command(name = "mietc", version, about = "Prepare, verify and grade tcframe/DOMjudge problem folders")]
@@ -101,6 +88,40 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// The mietc skill for AI agents (Claude Code, Codex, ...): install or print it
+    Skill {
+        #[command(subcommand)]
+        action: SkillAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum SkillAction {
+    /// Install the skill for this contest, this folder or every folder
+    Install {
+        /// The contest folder (the nearest mietc.yaml above, or the folder holding the problems)
+        #[arg(long, group = "location")]
+        contest: bool,
+        /// The current folder only
+        #[arg(long, group = "location")]
+        here: bool,
+        /// Your home folder: every folder on this machine
+        #[arg(short = 'g', long, group = "location")]
+        global: bool,
+        /// Any folder
+        #[arg(long, group = "location")]
+        path: Option<PathBuf>,
+        /// An agent to install for, as the skills CLI names it (repeatable; '*' for all):
+        /// claude-code, codex, cursor, gemini-cli, github-copilot, opencode, universal.
+        /// Default: the agents found on this machine
+        #[arg(short = 'a', long = "agent", value_name = "AGENT")]
+        agents: Vec<String>,
+        /// Take the suggestions without asking
+        #[arg(short = 'y', long)]
+        yes: bool,
+    },
+    /// Print the skill, every file, to paste into an agent
+    Print,
 }
 
 fn main() -> ExitCode {
@@ -131,6 +152,17 @@ fn run(cli: Cli) -> Result<u8, String> {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
         Command::Update { version, check } => update::run(version.as_deref(), check),
+        Command::Skill { action: SkillAction::Print } => skill::print(),
+        Command::Skill { action: SkillAction::Install { contest, here, global, path, agents, yes } } => {
+            let location = match (contest, here, global, path) {
+                (true, ..) => skill::Location::Contest,
+                (_, true, ..) => skill::Location::Here,
+                (_, _, true, _) => skill::Location::Global,
+                (_, _, _, Some(p)) => skill::Location::Path(p),
+                _ => skill::Location::Ask,
+            };
+            skill::install(location, &agents, yes)
+        }
         Command::GradeAlt { path, full } => {
             let ctx = open(&path, cli.jobs)?;
             grade::grade_alt(&ctx.problem, &ctx.cfg, &painter, full)
@@ -262,16 +294,28 @@ fn cmd_config(path: &std::path::Path, jobs: Option<usize>) -> Result<u8, String>
     println!("  scorer:\n    flags: {}", list(&c.cpp.scorer.flags));
     println!("  spec:\n    flags: {}", list(&c.cpp.spec.flags));
     println!("c:\n  compiler: {}\n  solution:\n    flags: {}", c.c.compiler, list(&c.c.solution.flags));
-    println!("python:\n  command: {}\n  time_multiplier: {}", c.python.command, c.python.time_multiplier);
+    let python = c.python.command.clone().unwrap_or_else(|| format!("auto ({}, else {})", toolchain::PYPY, platform_python()));
+    println!("python:\n  command: {python}\n  time_multiplier: {}", c.python.time_multiplier);
+    println!("java:\n  compiler: {}\n  command: {}", c.java.compiler, c.java.command);
+    println!("  solution:\n    flags: {}\n  time_multiplier: {}", list(&c.java.solution.flags), c.java.time_multiplier);
     println!("grade:\n  jobs: {}", c.grade.jobs);
     println!("check:\n  warnings: {}", c.check.warnings);
     println!("tools:");
-    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.python.command, "python.command")] {
+    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.java.compiler, "java.compiler"), (&c.java.command, "java.command")] {
         match toolchain::find(cmd, "run mietc", key) {
             Ok(p) => println!("  {key}: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
             Err(_) => println!("  {key}: {cmd} not found"),
         }
     }
+    match toolchain::python(&c.python, "run Python solutions") {
+        Ok(p) => println!("  python.command: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
+        Err(e) => println!("  python.command: {e}"),
+    }
     println!("tcframe headers: {}", assets::tcframe_home()?.join("include").display());
     Ok(0)
+}
+
+fn platform_python() -> &'static str {
+    use platform::Platform;
+    <platform::Current as Platform>::DEFAULT_PYTHON
 }

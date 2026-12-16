@@ -70,7 +70,7 @@ Here is the whole idea on A+B:
     }
     ```
 
-1. Write the model solution in `solution.cpp` (C, C++ and Python work too). mietc compiles it and runs it on every input to get the expected outputs.
+1. Write the model solution in `solution.cpp` (C, C++, Python and Java work too). mietc compiles it and runs it on every input to get the expected outputs.
     ```cpp
     #include <iostream>
     using namespace std;

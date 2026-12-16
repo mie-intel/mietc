@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## Install
 
-Download mietc from the [latest release](https://github.com/mie-intel/mietc/releases) for your OS, and install the compilers your problems use. mietc never installs a compiler for you. Generators are C++, so you need g++ in any case, plus gcc for C solutions and Python for the verifier and Python solutions.
+Download mietc from the [latest release](https://github.com/mie-intel/mietc/releases) for your OS, and install the compilers your problems use. mietc never installs a compiler for you. Generators are C++, so you need g++ in any case, plus gcc for C solutions, Python for the verifier, PyPy for Python solutions (mietc falls back to Python, with a warning, when PyPy is missing) and a JDK for Java solutions.
 
 <Tabs syncKey="os">
 <TabItem label="Linux">
@@ -19,7 +19,7 @@ On Debian or Ubuntu, download the .deb and install it with apt:
 sudo apt install ./mietc_<version>_amd64.deb
 ```
 
-Most distributions already have g++, gcc and python3; if not, `sudo apt install g++ python3`.
+Most distributions already have g++, gcc and python3; if not, `sudo apt install g++ python3`. For Python and Java solutions, `sudo apt install pypy3 default-jdk-headless`.
 
 </TabItem>
 <TabItem label="macOS">

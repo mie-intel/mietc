@@ -21,9 +21,12 @@ It writes this, which you can then edit:
 
 cpp:
   # compiler: g++      # default: g++ (macOS: Homebrew's newest g++-NN)
-  # solution.cpp and solutions/**: match your DOMjudge C++ language settings.
+  # solution.cpp and solutions/**: DOMjudge's default C++ language, which runs
+  #   g++ -x c++ -Wall -O2 -static -pipe
+  # (no -std, so the compiler's own default; -static only changes linking).
+  # If your contest's DOMjudge adds flags (often -std=gnu++20), add them here.
   solution:
-    flags: [-std=gnu++20, -O2, -Wall, -pipe]
+    flags: [-Wall, -O2, -pipe]
   # scorer.cpp and communicator.cpp.
   scorer:
     flags: [-std=c++23, -O1, -Wall, -pedantic]
@@ -33,12 +36,25 @@ cpp:
 
 c:
   # compiler: gcc      # default: gcc (macOS: Homebrew's newest gcc-NN)
+  # DOMjudge's default C language: gcc -x c -Wall -O2 -static -pipe ... -lm
   solution:
-    flags: [-std=gnu11, -O2, -Wall, -pipe, -lm]
+    flags: [-Wall, -O2, -pipe, -lm]
 
 python:
-  # command: python3   # default: python3 (Windows: py)
+  # command: pypy3     # default: pypy3, as DOMjudge runs it; python3 (Windows: py)
+                       # with a warning when pypy3 is missing. verifier.py uses python3.
   time_multiplier: 1     # Python solutions get time_limit_ms x this
+
+java:
+  # compiler: javac    # default: javac
+  # command: java      # default: java
+  # DOMjudge's default Java language: javac -encoding UTF-8, then runs the class
+  # with `public static void main(String[])` using
+  #   java -Dfile.encoding=UTF-8 -XX:+UseSerialGC -Xss64m -Xms<heap> -Xmx<heap>
+  # where heap = memory_limit_mb - 128MB (mietc adds these run flags itself).
+  solution:
+    flags: [-encoding, UTF-8]
+  time_multiplier: 1     # Java solutions get time_limit_ms x this
 
 grade:
   # jobs: 4              # solutions graded in parallel (default: half the CPUs, at most 4);
@@ -55,18 +71,34 @@ python:
   time_multiplier: 2
 ```
 
+## Matching your judge
+
+The solution flags are DOMjudge's own defaults for each language, so a solution that compiles in mietc compiles on a stock DOMjudge. Contests often change them. Check the compile script of each language in your DOMjudge (Executables in the admin pages) and copy its flags into `mietc.yaml`. For example, if your judge's C++ adds `-std=gnu++20`:
+
+```yaml
+cpp:
+  solution:
+    flags: [-Wall, -O2, -pipe, -std=gnu++20]
+```
+
+mietc leaves out `-static`, which only changes how the program is linked and fails on macOS, and `-x c++` / `-x c`, since the file extension already tells the compiler the language.
+
 ## Keys
 
 | Key | Default | Used for |
 |---|---|---|
 | `cpp.compiler` | `g++` (macOS: Homebrew's newest `g++-NN`) | The C++ compiler: a name on your PATH or a full path |
-| `cpp.solution.flags` | `[-std=gnu++20, -O2, -Wall, -pipe]` | All solutions; match your judge |
+| `cpp.solution.flags` | `[-Wall, -O2, -pipe]` | C++ solutions; DOMjudge's default |
 | `cpp.scorer.flags` | `[-std=c++23, -O1, -Wall, -pedantic]` | The scorer and the communicator |
 | `cpp.spec.flags` | `[-std=c++20, -O2]` | The generator |
 | `c.compiler` | `gcc` (macOS: Homebrew's newest `gcc-NN`) | The C compiler |
-| `c.solution.flags` | `[-std=gnu11, -O2, -Wall, -pipe, -lm]` | C solutions |
-| `python.command` | `python3` (Windows: `py`) | The Python interpreter |
+| `c.solution.flags` | `[-Wall, -O2, -pipe, -lm]` | C solutions; DOMjudge's default |
+| `python.command` | `pypy3`, else `python3` (Windows: `py`) with a warning | The interpreter for Python solutions; verifier.py uses `python3` unless this is set |
 | `python.time_multiplier` | `1` | Time limit factor for Python solutions |
+| `java.compiler` | `javac` | The Java compiler |
+| `java.command` | `java` | The JVM that runs Java solutions |
+| `java.solution.flags` | `[-encoding, UTF-8]` | javac flags for Java solutions; DOMjudge's default |
+| `java.time_multiplier` | `1` | Time limit factor for Java solutions |
 | `grade.jobs` | half the CPU cores, at most 4 | Solutions graded at once |
 | `check.warnings` | `true` | Show portability warnings |
 
