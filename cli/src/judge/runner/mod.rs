@@ -20,7 +20,9 @@ pub struct RunRequest {
     pub memory_limit_mb: u64,
     /// Cap virtual memory too (Unix RLIMIT_AS, with headroom). Off for the JVM,
     /// which reserves far more address space than it uses; MLE is judged on
-    /// peak resident memory either way.
+    /// peak resident memory either way. Unix only: Windows limits committed
+    /// memory, which the JVM keeps within the limit.
+    #[cfg_attr(windows, allow(dead_code))]
     pub limit_address_space: bool,
     /// Set from another thread to kill the program early (interactive problems).
     pub stop: Option<Arc<AtomicBool>>,

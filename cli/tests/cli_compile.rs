@@ -75,7 +75,8 @@ fn python_compile_errors_beyond_syntax_are_compile_errors() {
 
 #[test]
 fn python_falls_back_to_cpython_with_one_warning() {
-    let pypy = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("pypy3").is_file()));
+    let exe = if cfg!(windows) { "pypy3.exe" } else { "pypy3" };
+    let pypy = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(exe).is_file()));
     if pypy {
         return;
     }
@@ -83,7 +84,8 @@ fn python_falls_back_to_cpython_with_one_warning() {
     let o = mietc(&dir).args(["compile", "solutions"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
     assert_eq!(stderr(&o).matches("pypy3 not found").count(), 1, "{}", stderr(&o));
-    fs::write(dir.join("mietc.yaml"), "python:\n  command: python3\n").unwrap();
+    let cpython = if cfg!(windows) { "py" } else { "python3" };
+    fs::write(dir.join("mietc.yaml"), format!("python:\n  command: {cpython}\n")).unwrap();
     let o = mietc(&dir).args(["compile", "solutions"]).output().unwrap();
     assert!(!stderr(&o).contains("pypy3"), "{}", stderr(&o));
 }

@@ -140,6 +140,8 @@ fn install_here_for_named_agents() {
     assert!(stdout(&o).contains("updated"), "{}", stdout(&o));
 }
 
+// Windows reads the home folder from the system, not HOME, so it can't be faked.
+#[cfg(unix)]
 #[test]
 fn default_agents_are_the_detected_ones() {
     let t = tempfile::tempdir().unwrap();

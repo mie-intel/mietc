@@ -17,7 +17,7 @@ jobs:
       oses: ${{ steps.select.outputs.oses }}
       tcframe: ${{ steps.select.outputs.tcframe }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - id: select
@@ -43,7 +43,7 @@ jobs:
         os: ${{ fromJSON(needs.changes.outputs.oses) }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       # macOS g++ is clang (no <bits/stdc++.h>); mietc uses Homebrew's g++-NN.
       - name: Install GCC (macOS)
@@ -68,7 +68,7 @@ jobs:
       run:
         working-directory: cpp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build tcframe tests
         run: cmake -S . -B build && cmake --build build -j4
       - name: Unit tests
@@ -94,7 +94,7 @@ jobs:
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Build tarball and binary (macOS)
         if: runner.os == 'macOS'
@@ -120,7 +120,7 @@ jobs:
           mkdir dist
           7z a dist/mietc-${{ matrix.target }}.zip ./cli/target/release/mietc.exe
           cp cli/target/release/mietc.exe dist/mietc-${{ matrix.target }}.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
@@ -132,14 +132,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
       - name: Write SHA256SUMS
         working-directory: dist
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: mietc ${{ github.ref_name }}
           generate_release_notes: true
