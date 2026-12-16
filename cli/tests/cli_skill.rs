@@ -36,8 +36,18 @@ fn problem_at(dir: &Path) {
     fs::write(dir.join("spec.cpp"), "").unwrap();
 }
 
-fn installed(base: &Path) -> bool {
-    base.join(".claude/skills/mietc/SKILL.md").is_file() && base.join(".agents/skills/mietc/SKILL.md").is_file()
+fn has_skill(dir: &Path) -> bool {
+    dir.join("mietc/SKILL.md").is_file()
+}
+
+/// mietc in `dir` with HOME set to an empty folder inside `t`, so no agent is detected
+/// unless the test creates its folder there.
+fn mietc_home(t: &tempfile::TempDir, dir: &Path) -> assert_cmd::Command {
+    let home = t.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let mut c = mietc(dir);
+    c.env("HOME", &home).env("USERPROFILE", &home);
+    c
 }
 
 // --- the skill stays in step with mietc --------------------------------------
@@ -115,28 +125,55 @@ fn every_config_key_is_in_the_skill() {
 // --- mietc skill install -------------------------------------------------------
 
 #[test]
-fn install_here_writes_the_skill() {
+fn install_here_for_named_agents() {
     let t = tempfile::tempdir().unwrap();
-    let o = mietc(t.path()).args(["skill", "install", "--here"]).output().unwrap();
+    let w = t.path().join("w");
+    fs::create_dir(&w).unwrap();
+    let o = mietc_home(&t, &w).args(["skill", "install", "--here", "-a", "claude-code", "-a", "codex", "-a", "cursor"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(installed(t.path()));
+    assert!(has_skill(&w.join(".claude/skills")) && has_skill(&w.join(".agents/skills")));
+    assert!(stdout(&o).contains("(Codex, Cursor)"), "one folder shared by both: {}", stdout(&o));
     for (path, text) in skill_files() {
-        assert_eq!(fs::read_to_string(t.path().join(".claude/skills/mietc").join(&path)).unwrap(), text, "{path}");
+        assert_eq!(fs::read_to_string(w.join(".claude/skills/mietc").join(&path)).unwrap(), text, "{path}");
     }
-    let o = mietc(t.path()).args(["skill", "install", "--here"]).output().unwrap();
+    let o = mietc_home(&t, &w).args(["skill", "install", "--here", "-a", "codex"]).output().unwrap();
     assert!(stdout(&o).contains("updated"), "{}", stdout(&o));
+}
+
+#[test]
+fn default_agents_are_the_detected_ones() {
+    let t = tempfile::tempdir().unwrap();
+    let w = t.path().join("w");
+    fs::create_dir(&w).unwrap();
+    // Nothing detected: the shared .agents/skills only.
+    mietc_home(&t, &w).args(["skill", "install", "--here"]).assert().success();
+    assert!(has_skill(&w.join(".agents/skills")) && !w.join(".claude").exists());
+    // Claude Code installed: its folder only.
+    fs::remove_dir_all(w.join(".agents")).unwrap();
+    fs::create_dir_all(t.path().join("home/.claude")).unwrap();
+    mietc_home(&t, &w).args(["skill", "install", "--here"]).assert().success();
+    assert!(has_skill(&w.join(".claude/skills")) && !w.join(".agents").exists());
+}
+
+#[test]
+fn unknown_agent_fails() {
+    let t = tempfile::tempdir().unwrap();
+    let o = mietc_home(&t, t.path()).args(["skill", "install", "--here", "-a", "vim"]).output().unwrap();
+    assert!(!o.status.success());
+    assert!(stderr(&o).contains("unknown agent 'vim'"), "{}", stderr(&o));
 }
 
 #[test]
 fn default_goes_to_the_contest_above_a_problem() {
     let t = tempfile::tempdir().unwrap();
-    fs::write(t.path().join("mietc.yaml"), "").unwrap();
-    let p = t.path().join("a");
+    let contest = t.path().join("contest");
+    let p = contest.join("a");
     problem_at(&p);
+    fs::write(contest.join("mietc.yaml"), "").unwrap();
     // Not a terminal: the suggestion is taken without asking.
-    let o = mietc(&p).args(["skill", "install"]).output().unwrap();
+    let o = mietc_home(&t, &p).args(["skill", "install", "-a", "claude-code"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(installed(t.path()));
+    assert!(has_skill(&contest.join(".claude/skills")));
     assert!(!p.join(".claude").exists());
 }
 
@@ -145,10 +182,10 @@ fn default_for_a_lone_problem_is_here() {
     let t = tempfile::tempdir().unwrap();
     let p = t.path().join("a");
     problem_at(&p);
-    let o = mietc(&p).args(["skill", "install", "-y"]).output().unwrap();
+    let o = mietc_home(&t, &p).args(["skill", "install", "-y", "-a", "codex"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(installed(&p));
-    assert!(!t.path().join(".claude").exists());
+    assert!(has_skill(&p.join(".agents/skills")));
+    assert!(!t.path().join(".agents").exists());
 }
 
 #[test]
@@ -156,7 +193,7 @@ fn contest_flag_without_a_contest_fails() {
     let t = tempfile::tempdir().unwrap();
     let p = t.path().join("a");
     problem_at(&p);
-    let o = mietc(&p).args(["skill", "install", "--contest"]).output().unwrap();
+    let o = mietc_home(&t, &p).args(["skill", "install", "--contest"]).output().unwrap();
     assert!(!o.status.success());
     assert!(stderr(&o).contains("no contest folder found"), "{}", stderr(&o));
 }
@@ -164,18 +201,20 @@ fn contest_flag_without_a_contest_fails() {
 #[test]
 fn path_flag() {
     let t = tempfile::tempdir().unwrap();
-    let o = mietc(t.path()).args(["skill", "install", "--path", "team"]).output().unwrap();
+    let o = mietc_home(&t, t.path()).args(["skill", "install", "--path", "team", "-a", "codex"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(installed(&t.path().join("team")));
+    assert!(has_skill(&t.path().join("team/.agents/skills")));
 }
 
 #[cfg(unix)]
 #[test]
-fn global_goes_to_home() {
+fn global_uses_each_agents_home_folder() {
     let t = tempfile::tempdir().unwrap();
-    let home = t.path().join("home");
-    fs::create_dir(&home).unwrap();
-    let o = mietc(t.path()).env("HOME", &home).args(["skill", "install", "-g"]).output().unwrap();
+    let o = mietc_home(&t, t.path()).args(["skill", "install", "-g", "-a", "claude-code", "-a", "cursor", "-a", "opencode"]).output().unwrap();
     assert!(o.status.success(), "{}", stderr(&o));
-    assert!(installed(&home));
+    let home = t.path().join("home");
+    for dir in [".claude/skills", ".cursor/skills", ".config/opencode/skills"] {
+        assert!(has_skill(&home.join(dir)), "{dir}");
+    }
+    assert!(!home.join(".agents").exists());
 }

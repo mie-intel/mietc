@@ -111,7 +111,12 @@ enum SkillAction {
         /// Any folder
         #[arg(long, group = "location")]
         path: Option<PathBuf>,
-        /// Take the suggested folder without asking
+        /// An agent to install for, as the skills CLI names it (repeatable; '*' for all):
+        /// claude-code, codex, cursor, gemini-cli, github-copilot, opencode, universal.
+        /// Default: the agents found on this machine
+        #[arg(short = 'a', long = "agent", value_name = "AGENT")]
+        agents: Vec<String>,
+        /// Take the suggestions without asking
         #[arg(short = 'y', long)]
         yes: bool,
     },
@@ -148,15 +153,15 @@ fn run(cli: Cli) -> Result<u8, String> {
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
         Command::Update { version, check } => update::run(version.as_deref(), check),
         Command::Skill { action: SkillAction::Print } => skill::print(),
-        Command::Skill { action: SkillAction::Install { contest, here, global, path, yes } } => {
+        Command::Skill { action: SkillAction::Install { contest, here, global, path, agents, yes } } => {
             let location = match (contest, here, global, path) {
                 (true, ..) => skill::Location::Contest,
                 (_, true, ..) => skill::Location::Here,
                 (_, _, true, _) => skill::Location::Global,
                 (_, _, _, Some(p)) => skill::Location::Path(p),
-                _ => skill::Location::Ask { yes },
+                _ => skill::Location::Ask,
             };
-            skill::install(location)
+            skill::install(location, &agents, yes)
         }
         Command::GradeAlt { path, full } => {
             let ctx = open(&path, cli.jobs)?;

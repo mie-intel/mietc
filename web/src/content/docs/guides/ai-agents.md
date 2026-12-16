@@ -17,31 +17,50 @@ Run this in your contest folder, or in any problem folder:
 mietc skill install
 ```
 
-mietc suggests where to put it and asks:
+mietc asks where to put it, and for which agents:
 
 ```text
 Where should the mietc skill go?
-  1) /home/me/contest      the contest: every problem below it  (default)
-  2) /home/me/contest/a    this folder only
-  3) /home/me              global: every folder on this machine (~/.claude/skills, ~/.agents/skills)
+  1) /home/me/contest  the contest: every problem below it  (default)
+  2) /home/me/contest/a  this folder only
+  3) /home/me  global: every folder on this machine
 Choice [1]:
+Which agents should get it?
+  1) Claude Code     claude-code     .claude/skills  (detected)
+  2) Codex           codex           .agents/skills  (detected)
+  3) Cursor          cursor          .agents/skills
+  ...
+Agents, comma-separated [1,2]:
 ```
 
-The contest folder is the nearest one above with a `mietc.yaml`, or the folder that holds your problem folders. Installing there once covers every problem in it, and you can commit it so everyone on the team, and their agents, gets the same skill. When there's no contest around, the suggestion is the current folder.
+The contest folder is the nearest one above with a `mietc.yaml`, or the folder that holds your problem folders. Installing there once covers every problem in it, and you can commit it so everyone on the team, and their agents, gets the same skill. When there's no contest around, the suggestion is the current folder. Agents look for skills in the folder they're opened in, so open your agent in the contest folder, or install globally if you often open it inside a single problem.
 
-The skill goes into `.claude/skills/mietc/` (for Claude Code) and `.agents/skills/mietc/` (for other agents) of the folder you pick. Agents look for skills in the folder they're opened in, so open your agent in the contest folder, or install it globally if you often open it inside a single problem.
+The suggested agents are the ones installed on your machine. Each agent reads skills from its own folder; mietc uses the same agent names and folders as the [`skills` CLI](https://skills.sh), so the two never disagree:
 
-To skip the question:
+| Agent | `--agent` | In a project | Global (`-g`) |
+|---|---|---|---|
+| Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` |
+| Codex | `codex` | `.agents/skills/` | `~/.agents/skills/` |
+| Cursor | `cursor` | `.agents/skills/` | `~/.cursor/skills/` |
+| Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.gemini/skills/` |
+| GitHub Copilot | `github-copilot` | `.agents/skills/` | `~/.copilot/skills/` |
+| OpenCode | `opencode` | `.agents/skills/` | `~/.config/opencode/skills/` |
+| Other agents | `universal` | `.agents/skills/` | `~/.agents/skills/` |
 
-| Flag | Where |
+In a project, most agents share `.agents/skills/`, so one copy serves them all.
+
+To skip the questions:
+
+| Flag | What it does |
 |---|---|
 | `--contest` | The contest folder; fails if there isn't one |
 | `--here` | The current folder only |
 | `-g`, `--global` | Your home folder, for every folder on this machine |
 | `--path DIR` | Any folder |
-| `-y`, `--yes` | The suggested folder |
+| `-a`, `--agent <id>` | An agent from the table; repeat it for several, or `'*'` for all |
+| `-y`, `--yes` | Take the suggestions |
 
-Without a terminal (in a script, or run by an agent) mietc takes the suggestion without asking. Running it again replaces the old copy, so after `mietc update`, run `mietc skill install` again to update the skill too.
+For example, `mietc skill install --contest -a claude-code -a codex`. Without a terminal (in a script, or run by an agent) mietc takes the suggestions without asking. Running it again replaces the old copy, so after `mietc update`, run `mietc skill install` again to update the skill too.
 
 ## Other ways to get it
 

@@ -33,19 +33,33 @@ non-zero on failure, with the reason on stderr.
 
 ## mietc skill install
 
-Writes the skill into `.claude/skills/mietc/` and `.agents/skills/mietc/` of one
-folder, replacing an older copy there:
+Writes the skill into each chosen agent's skills folder, replacing an older copy.
+Where:
 
 | Flag | Where |
 |---|---|
 | `--contest` | The contest folder: the nearest `mietc.yaml` above, or the parent of the problem folder when it holds other problems. |
 | `--here` | The current folder only. |
-| `-g`, `--global` | The user's home (`~/.claude/skills/`, `~/.agents/skills/`), for every folder. |
+| `-g`, `--global` | The user's home folder, for every folder on the machine. |
 | `--path DIR` | Any folder. |
-| `-y`, `--yes` | Take the suggested location without asking (also the case without a terminal). |
 
-Without a flag it suggests the contest folder when there is one, else the current
-folder, and asks.
+For which agents, `-a`, `--agent <id>` (repeatable, `'*'` for all), with the ids
+and folders of the `skills` CLI (skills.sh):
+
+| Agent | id | In a project | Global |
+|---|---|---|---|
+| Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` |
+| Codex | `codex` | `.agents/skills/` | `~/.agents/skills/` |
+| Cursor | `cursor` | `.agents/skills/` | `~/.cursor/skills/` |
+| Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.gemini/skills/` |
+| GitHub Copilot | `github-copilot` | `.agents/skills/` | `~/.copilot/skills/` |
+| OpenCode | `opencode` | `.agents/skills/` | `~/.config/opencode/skills/` |
+| Other agents | `universal` | `.agents/skills/` | `~/.agents/skills/` |
+
+Without flags it suggests the contest folder (else the current one) and the agents
+installed on the machine (else `universal`), and asks. `-y`, `--yes`, or running
+without a terminal, takes the suggestions. An agent running it should pass
+`--here`/`--contest` and `-a <its own id>`.
 
 ## What each command writes
 
