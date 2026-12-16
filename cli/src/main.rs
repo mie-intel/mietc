@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use commands::{gen, grade, init, sync, update, verify};
+use commands::{gen, grade, init, skill, sync, update, verify};
 use lang::{check, compile, toolchain};
 use project::{assets, config, problem, template};
 use util::output::{self, ColorChoice};
@@ -88,6 +88,35 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// The mietc skill for AI agents (Claude Code, Codex, ...): install or print it
+    Skill {
+        #[command(subcommand)]
+        action: SkillAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum SkillAction {
+    /// Install the skill for this contest, this folder or every folder
+    Install {
+        /// The contest folder (the nearest mietc.yaml above, or the folder holding the problems)
+        #[arg(long, group = "location")]
+        contest: bool,
+        /// The current folder only
+        #[arg(long, group = "location")]
+        here: bool,
+        /// Your home folder: every folder on this machine
+        #[arg(short = 'g', long, group = "location")]
+        global: bool,
+        /// Any folder
+        #[arg(long, group = "location")]
+        path: Option<PathBuf>,
+        /// Take the suggested folder without asking
+        #[arg(short = 'y', long)]
+        yes: bool,
+    },
+    /// Print the skill, every file, to paste into an agent
+    Print,
 }
 
 fn main() -> ExitCode {
@@ -118,6 +147,17 @@ fn run(cli: Cli) -> Result<u8, String> {
         Command::Compile { what, path } => cmd_compile(&open(&path, cli.jobs)?, &what),
         Command::Check { path } => cmd_check(&open(&path, cli.jobs)?),
         Command::Update { version, check } => update::run(version.as_deref(), check),
+        Command::Skill { action: SkillAction::Print } => skill::print(),
+        Command::Skill { action: SkillAction::Install { contest, here, global, path, yes } } => {
+            let location = match (contest, here, global, path) {
+                (true, ..) => skill::Location::Contest,
+                (_, true, ..) => skill::Location::Here,
+                (_, _, true, _) => skill::Location::Global,
+                (_, _, _, Some(p)) => skill::Location::Path(p),
+                _ => skill::Location::Ask { yes },
+            };
+            skill::install(location)
+        }
         Command::GradeAlt { path, full } => {
             let ctx = open(&path, cli.jobs)?;
             grade::grade_alt(&ctx.problem, &ctx.cfg, &painter, full)
