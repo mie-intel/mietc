@@ -2,17 +2,18 @@
 using namespace std;
 
 int main() {
-    int lo = 1, hi = 10;
+    int lo, hi;
+    cin >> lo >> hi;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
         cout << mid << endl;
 
         string response;
-        cin >> response;
+        getline(cin >> ws, response);
 
-        if (response == "TOO_SMALL") {
+        if (response == "terlalu kecil") {
             lo = mid+1;
-        } else if (response == "TOO_LARGE") {
+        } else if (response == "terlalu besar") {
             hi = mid-1;
         } else {
             break;

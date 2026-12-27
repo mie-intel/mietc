@@ -1,3 +1,4 @@
 import sys
-n = int(sys.stdin.read())
-assert 1 <= n <= 10
+
+a, b, target = map(int, sys.stdin.read().split())
+assert 1 <= a <= target <= b <= 30

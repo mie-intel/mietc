@@ -1,9 +1,9 @@
 //! Source languages: detecting them, the portability check, compiling, and
 //! finding compilers and interpreters.
 
+mod languages;
 pub mod check;
 pub mod compile;
-pub mod java;
 pub mod toolchain;
 
 use std::path::Path;
@@ -14,6 +14,7 @@ pub enum Language {
     C,
     Python,
     Java,
+    Rust,
 }
 
 impl Language {
@@ -22,6 +23,7 @@ impl Language {
             "cpp" | "cc" => Some(Language::Cpp),
             "c" => Some(Language::C),
             "py" => Some(Language::Python),
+            "rs" => Some(Language::Rust),
             "java" => Some(Language::Java),
             _ => None,
         }
@@ -39,6 +41,7 @@ mod tests {
         assert_eq!(Language::from_path(Path::new("a.cc")), Some(Language::Cpp));
         assert_eq!(Language::from_path(Path::new("a.c")), Some(Language::C));
         assert_eq!(Language::from_path(Path::new("a.py")), Some(Language::Python));
+        assert_eq!(Language::from_path(Path::new("a.rs")), Some(Language::Rust));
         assert_eq!(Language::from_path(Path::new("Main.java")), Some(Language::Java));
         assert_eq!(Language::from_path(Path::new("notes.txt")), None);
     }

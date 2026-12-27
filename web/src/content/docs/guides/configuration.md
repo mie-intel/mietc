@@ -45,6 +45,12 @@ python:
                        # with a warning when pypy3 is missing. verifier.py uses python3.
   time_multiplier: 1     # Python solutions get time_limit_ms x this
 
+rust:
+  compiler: rustc
+  solution:
+    flags: [--edition=2021, -O]
+  time_multiplier: 1
+
 java:
   # compiler: javac    # default: javac
   # command: java      # default: java
@@ -95,6 +101,9 @@ mietc leaves out `-static`, which only changes how the program is linked and fai
 | `c.solution.flags` | `[-Wall, -O2, -pipe, -lm]` | C solutions; DOMjudge's default |
 | `python.command` | `pypy3`, else `python3` (Windows: `py`) with a warning | The interpreter for Python solutions; verifier.py uses `python3` unless this is set |
 | `python.time_multiplier` | `1` | Time limit factor for Python solutions |
+| `rust.compiler` | `rustc` | Rust compiler |
+| `rust.solution.flags` | `[--edition=2021, -O]` | Compiler flags for standalone Rust solutions |
+| `rust.time_multiplier` | `1` | Time limit factor for Rust solutions |
 | `java.compiler` | `javac` | The Java compiler |
 | `java.command` | `java` | The JVM that runs Java solutions |
 | `java.solution.flags` | `[-encoding, UTF-8]` | javac flags for Java solutions; DOMjudge's default |

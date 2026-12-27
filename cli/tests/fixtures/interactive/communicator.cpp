@@ -14,25 +14,18 @@ int wa() {
 int main(int argc, char** argv) {
     ifstream tc_in(argv[1]);
 
-    int N;
-    tc_in >> N;
+    int low, high, target;
+    tc_in >> low >> high >> target;
+    cout << low << ' ' << high << endl;
 
-    int guesses_count = 0;
-
-    while (true) {
+    for (int turn = 0; turn < 10; ++turn) {
         int guess;
-        cin >> guess;
-
-        guesses_count++;
-
-        if (guesses_count > 5) {
-            return wa();
-        } else if (guess < N) {
-            cout << "TOO_SMALL" << endl;
-        } else if (guess > N){
-            cout << "TOO_LARGE" << endl;
-        } else {
+        if (!(cin >> guess)) return wa();
+        if (guess == target) {
+            cout << "selamat" << endl;
             return ac();
         }
+        cout << (guess < target ? "terlalu kecil" : "terlalu besar") << endl;
     }
+    return wa();
 }

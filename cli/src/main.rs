@@ -296,12 +296,14 @@ fn cmd_config(path: &std::path::Path, jobs: Option<usize>) -> Result<u8, String>
     println!("c:\n  compiler: {}\n  solution:\n    flags: {}", c.c.compiler, list(&c.c.solution.flags));
     let python = c.python.command.clone().unwrap_or_else(|| format!("auto ({}, else {})", toolchain::PYPY, platform_python()));
     println!("python:\n  command: {python}\n  time_multiplier: {}", c.python.time_multiplier);
+    println!("rust:\n  compiler: {}", c.rust.compiler);
+    println!("  solution:\n    flags: {}\n  time_multiplier: {}", list(&c.rust.solution.flags), c.rust.time_multiplier);
     println!("java:\n  compiler: {}\n  command: {}", c.java.compiler, c.java.command);
     println!("  solution:\n    flags: {}\n  time_multiplier: {}", list(&c.java.solution.flags), c.java.time_multiplier);
     println!("grade:\n  jobs: {}", c.grade.jobs);
     println!("check:\n  warnings: {}", c.check.warnings);
     println!("tools:");
-    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.java.compiler, "java.compiler"), (&c.java.command, "java.command")] {
+    for (cmd, key) in [(&c.cpp.compiler, "cpp.compiler"), (&c.c.compiler, "c.compiler"), (&c.rust.compiler, "rust.compiler"), (&c.java.compiler, "java.compiler"), (&c.java.command, "java.command")] {
         match toolchain::find(cmd, "run mietc", key) {
             Ok(p) => println!("  {key}: {} ({})", p.display(), toolchain::version(&p).unwrap_or_default()),
             Err(_) => println!("  {key}: {cmd} not found"),

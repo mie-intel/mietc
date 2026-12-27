@@ -50,7 +50,7 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install gcc && ls "$(brew --prefix)"/bin/g++-*
       - name: Test mietc
-        run: cargo test --manifest-path cli/Cargo.toml
+        run: cargo test --locked --manifest-path cli/Cargo.toml
         env:
           RUSTFLAGS: -D warnings
       - name: tcframe Windows smoke test

@@ -85,6 +85,7 @@ impl<'a> Judge<'a> {
         };
         let multiplier = match program.lang {
             Language::Python => self.cfg.python.time_multiplier,
+            Language::Rust => self.cfg.rust.time_multiplier,
             Language::Java => self.cfg.java.time_multiplier,
             Language::Cpp | Language::C => 1.0,
         };

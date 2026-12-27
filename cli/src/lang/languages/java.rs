@@ -3,7 +3,14 @@
 //! gets the memory limit minus 128MB as heap (64MB stack + 64MB for the JVM itself).
 
 use std::fs;
-use std::path::Path;
+use crate::lang::compile::{CompileError, Compiled, Program};
+use crate::lang::{Language, toolchain};
+use crate::project::config::ToolConfig;
+use crate::project::problem::Problem;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use sha2::{Digest, Sha256};
+
 
 /// `MEMSTACK` in DOMjudge's java_javac_detect/run, in KB.
 const STACK_KB: u64 = 65536;
@@ -157,6 +164,61 @@ fn parse(bytes: &[u8]) -> Option<(String, bool)> {
         }
     }
     Some((name, has_main))
+}
+
+/// javac into a folder of its own, then run the class with `main`, as DOMjudge does.
+pub(in crate::lang) fn compile(problem: &Problem, src: &Path, name: &str, cfg: &ToolConfig) -> Result<Compiled, CompileError> {
+    let javac = toolchain::find(&cfg.java.compiler, &format!("compile {name}"), "java.compiler").map_err(CompileError::Tool)?;
+    let java = toolchain::find(&cfg.java.command, &format!("run {name}"), "java.command").map_err(CompileError::Tool)?;
+    let jvm = jvm_flags(problem.config.memory_limit_mb).map_err(CompileError::Tool)?;
+    let args = &cfg.java.solution.flags;
+
+    let work = problem.work_dir().map_err(CompileError::Tool)?;
+    let build = work.join("build");
+    let classes = build.join(format!("{}_classes", name.replace(['/', '.'], "_")));
+    fs::create_dir_all(&build).map_err(|e| CompileError::Tool(e.to_string()))?;
+
+    let mut hasher = Sha256::new();
+    hasher.update(fs::read(src).map_err(|e| CompileError::Tool(format!("{name}: {e}")))?);
+    hasher.update(javac.to_string_lossy().as_bytes());
+    for a in args {
+        hasher.update(a.as_bytes());
+        hasher.update([0]);
+    }
+    let hash = format!("{:x}", hasher.finalize());
+    let hash_file = PathBuf::from(format!("{}.hash", classes.display()));
+    let main_file = PathBuf::from(format!("{}.main", classes.display()));
+    let program = |main: String| {
+        let mut argv = vec![java.to_string_lossy().to_string()];
+        argv.extend(jvm.iter().cloned());
+        argv.extend(["-cp".into(), classes.to_string_lossy().to_string(), main]);
+        Program { lang: Language::Java, argv }
+    };
+    if fs::read_to_string(&hash_file).ok().as_deref() == Some(hash.as_str()) {
+        if let Ok(main) = fs::read_to_string(&main_file) {
+            return Ok(Compiled { program: program(main), fresh: false });
+        }
+    }
+
+    // Fresh folder: classes of an earlier version must not be picked as the entry point.
+    let _ = fs::remove_file(&hash_file);
+    let _ = fs::remove_dir_all(&classes);
+    fs::create_dir_all(&classes).map_err(|e| CompileError::Tool(e.to_string()))?;
+    let out = Command::new(&javac)
+        .args(args)
+        .arg("-d")
+        .arg(&classes)
+        .arg(src)
+        .output()
+        .map_err(|e| CompileError::Tool(format!("{}: {e}", javac.display())))?;
+    if !out.status.success() {
+        let log = String::from_utf8_lossy(&out.stderr).to_string() + &String::from_utf8_lossy(&out.stdout);
+        return Err(CompileError::Failed { log });
+    }
+    let main = detect_main(&classes).map_err(|log| CompileError::Failed { log })?;
+    fs::write(&main_file, &main).map_err(|e| CompileError::Tool(e.to_string()))?;
+    fs::write(&hash_file, hash).map_err(|e| CompileError::Tool(e.to_string()))?;
+    Ok(Compiled { program: program(main), fresh: true })
 }
 
 #[cfg(test)]

@@ -18,6 +18,9 @@ caught). `mietc config` prints the result and where each file came from;
 | `c.solution.flags` | `[-Wall, -O2, -pipe, -lm]` | C solutions (DOMjudge's default) |
 | `python.command` | `pypy3`, else `python3` (Windows: `py`) with a warning | Python solutions; verifier.py uses `python3` unless this is set |
 | `python.time_multiplier` | `1` | Time limit factor for Python solutions |
+| `rust.compiler` | `rustc` | Rust compiler |
+| `rust.solution.flags` | `[--edition=2021, -O]` | Compiler flags for standalone Rust solutions |
+| `rust.time_multiplier` | `1` | Time limit factor for Rust solutions |
 | `java.compiler` | `javac` | Java compiler |
 | `java.command` | `java` | JVM for Java solutions |
 | `java.solution.flags` | `[-encoding, UTF-8]` | javac flags (DOMjudge's default) |
@@ -51,6 +54,7 @@ python:
 - **Python**: run under `pypy3` (what DOMjudge runs); without it, CPython with a
   one-time warning, so times look slower than the judge. A file that doesn't
   compile (syntax error, `return` outside a function) is CE.
+- **Rust**: compile a standalone file with `rustc --edition=2021 -O` and run the binary directly.
 - **Java**: `javac -encoding UTF-8`; the entry point is the class with
   `public static void main(String[] args)`, whatever the file is called (a
   `public class` must still match its file name, as javac requires). The JVM gets

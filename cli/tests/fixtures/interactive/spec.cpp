@@ -4,10 +4,10 @@ using namespace tcframe;
 
 class ProblemSpec : public BaseProblemSpec {
 protected:
-    int N;
+    int A, B, N;
 
     void InputFormat() {
-        LINE(N);
+        LINE(A, B, N);
     }
 
     void StyleConfig() {
@@ -20,7 +20,7 @@ protected:
     }
 
     void Constraints() {
-        CONS(valueOf(N).isBetween(1, 10));
+        CONS(1 <= A && A <= N && N <= B && B <= 30);
     }
 };
 
@@ -28,13 +28,13 @@ class TestSpec : public BaseTestSpec<ProblemSpec> {
 protected:
     void SampleTestCase1() {
         Input({
-            "3"
+            "1 10 3"
         });
     }
 
     void TestCases() {
-        CASE(N = 1);
-        CASE(N = 2);
-        CASE(N = 10);
+        CASE(A = 1, B = 30, N = 1);
+        CASE(A = 7, B = 7, N = 7);
+        CASE(A = 5, B = 30, N = 30);
     }
 };

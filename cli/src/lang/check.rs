@@ -93,7 +93,7 @@ pub fn scan_text(text: &str, file: &Path, dir: Option<&Path>, role: Role, lang: 
     let originals: Vec<&str> = text.lines().collect();
     let allowed = |line: usize| originals.get(line - 1).is_some_and(|l| l.trim_end().ends_with(ALLOW));
 
-    if lang == Language::Java {
+    if matches!(lang, Language::Java | Language::Rust) {
         return out;
     }
     if lang == Language::Python {

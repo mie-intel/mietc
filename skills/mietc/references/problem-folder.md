@@ -24,7 +24,7 @@ or drop them.
 
 ## Expected verdicts
 
-For each file in `solutions/` (C, C++, Python or Java), the expected verdict is
+For each file in `solutions/` (C, C++, Python, Java or Rust), the expected verdict is
 the first of these that applies:
 
 1. Its entry in the `solutions` list of config.json (path relative to `solutions/`).
@@ -43,7 +43,7 @@ the first of these that applies:
 | `DO_NOT_RUN` | not run, shown as skipped |
 
 A compile error satisfies nothing. `mietc sync` writes rules 2 and 3 into config.json.
-The model solution (`solution.cpp`, `.c`, `.py` or `.java`, in that order) must get AC.
+The model solution (`solution.cpp`, `.c`, `.py`, `.java` or `.rs`, in that order) must get AC.
 
 ## Samples
 

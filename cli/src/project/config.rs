@@ -14,6 +14,7 @@ pub struct ToolConfig {
     pub cpp: CppCfg,
     pub c: CCfg,
     pub python: PyCfg,
+    pub rust: RustCfg,
     pub java: JavaCfg,
     pub grade: GradeCfg,
     pub check: CheckCfg,
@@ -37,6 +38,13 @@ pub struct CCfg {
 pub struct PyCfg {
     /// None: pypy3 (what DOMjudge runs), else the platform's CPython.
     pub command: Option<String>,
+    pub time_multiplier: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct RustCfg {
+    pub compiler: String,
+    pub solution: Flags,
     pub time_multiplier: f64,
 }
 
@@ -92,6 +100,11 @@ impl Default for ToolConfig {
             },
             // DOMjudge's default C language: gcc -x c -Wall -O2 -static -pipe ... -lm
             c: CCfg { compiler: Current::default_c_compiler(), solution: flags(&["-Wall", "-O2", "-pipe", "-lm"]) },
+            rust: RustCfg {
+                compiler: "rustc".into(),
+                solution: flags(&["--edition=2021", "-O"]),
+                time_multiplier: 1.0,
+            },
             python: PyCfg { command: None, time_multiplier: 1.0 },
             // DOMjudge's default Java language: javac -encoding UTF-8 -sourcepath . -d .
             java: JavaCfg {
@@ -115,6 +128,7 @@ struct PartialFile {
     cpp: Option<PartialCpp>,
     c: Option<PartialC>,
     python: Option<PartialPy>,
+    rust: Option<PartialRust>,
     java: Option<PartialJava>,
     grade: Option<PartialGrade>,
     check: Option<PartialCheck>,
@@ -140,6 +154,14 @@ struct PartialC {
 #[serde(deny_unknown_fields)]
 struct PartialPy {
     command: Option<String>,
+    time_multiplier: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PartialRust {
+    compiler: Option<String>,
+    solution: Option<PartialFlags>,
     time_multiplier: Option<f64>,
 }
 
@@ -199,6 +221,11 @@ impl ToolConfig {
                 self.python.command = py.command;
             }
             set(&mut self.python.time_multiplier, py.time_multiplier);
+        }
+        if let Some(rust) = p.rust {
+            set(&mut self.rust.compiler, rust.compiler);
+            set_flags(&mut self.rust.solution, rust.solution);
+            set(&mut self.rust.time_multiplier, rust.time_multiplier);
         }
         if let Some(j) = p.java {
             set(&mut self.java.compiler, j.compiler);

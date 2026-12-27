@@ -12,7 +12,7 @@ mietc works on one problem folder at a time. This is the default layout, and
 <slug>/
   config.json       limits, sample count, expected verdicts
   spec.cpp          the generator
-  solution.cpp      model solution (.cpp, .c, .py or .java)
+  solution.cpp      model solution (.cpp, .c, .py, .java or .rs)
   scorer.cpp        optional output checker
   communicator.cpp  interactive problems only
   verifier.py       input checker
@@ -46,7 +46,7 @@ The model solution produces the expected outputs. `mietc gen` also runs it on ev
 
 A scorer is optional. mietc calls it with three files (the input, the expected output and the contestant's output) and reads AC or WA from the first line it prints. Without one, mietc compares the outputs token by token, ignoring whitespace.
 
-Interactive problems use a communicator instead, with `"interactive": true` in the config. It gets the input file as its first argument, talks to the solution over standard input and output, and writes AC or WA to standard error. [Helper programs](/generator/api/helpers/) has examples of both.
+Interactive problems use a communicator instead, with `"interactive": true` in the config. It gets the input file as its first argument, talks to the solution over standard input and output, and writes AC or WA to standard error. Try the [interactive guessing game](/guides/interactive/). [Helper programs](/generator/api/helpers/) has examples of both.
 
 The verifier, `verifier.py`, reads one input on standard input. It should exit quietly when the input is valid and fail, for example on an `assert`, when it isn't.
 

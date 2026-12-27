@@ -15,7 +15,7 @@ Anything before an underscore is left out, so you can number folders without cha
 ## What goes in it
 
 - The [spec file](/generator/topic-guides/spec/), `spec.cpp`: the problem's formal description and its test cases.
-- The model solution, `solution.cpp` (or `.c`, `.py`), and other solutions in `solutions/`.
+- The model solution, `solution.cpp` (`.c`, `.py`, `.java` or `.rs`), and other solutions in `solutions/`.
 - Optional [helpers](/generator/topic-guides/styles/): a custom scorer or a communicator.
 
 [Problem folder](/guides/problem-folder/) lists every file mietc reads.

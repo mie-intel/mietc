@@ -131,7 +131,7 @@ mod tests {
         let comm = build(t.path(), "communicator.cpp");
         let sol = build(t.path(), sol);
         let input = t.path().join("in");
-        std::fs::write(&input, format!("{n}\n")).unwrap();
+        std::fs::write(&input, format!("1 10 {n}\n")).unwrap();
         run(&sol, &comm, &input, t.path(), 2000, 64).unwrap()
     }
 

@@ -27,6 +27,12 @@ python:
                        # with a warning when pypy3 is missing. verifier.py uses python3.
   time_multiplier: 1     # Python solutions get time_limit_ms x this
 
+rust:
+  compiler: rustc
+  solution:
+    flags: [--edition=2021, -O]
+  time_multiplier: 1
+
 java:
   # compiler: javac    # default: javac
   # command: java      # default: java

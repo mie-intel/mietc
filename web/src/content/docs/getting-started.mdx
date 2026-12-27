@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## Install
 
-Download mietc from the [latest release](https://github.com/mie-intel/mietc/releases) for your OS, and install the compilers your problems use. mietc never installs a compiler for you. Generators are C++, so you need g++ in any case, plus gcc for C solutions, Python for the verifier, PyPy for Python solutions (mietc falls back to Python, with a warning, when PyPy is missing) and a JDK for Java solutions.
+Download mietc from the [latest release](https://github.com/mie-intel/mietc/releases) for your OS, and install the compilers your problems use. mietc never installs a compiler for you. Generators are C++, so you need g++ in any case, plus gcc for C solutions, Python for the verifier, PyPy for Python solutions (mietc falls back to Python, with a warning, when PyPy is missing), a JDK for Java solutions, and `rustc` for Rust solutions.
 
 <Tabs syncKey="os">
 <TabItem label="Linux">
@@ -57,7 +57,7 @@ mietc init my-problem
 cd my-problem
 ```
 
-This creates a [problem folder](/guides/problem-folder/). Write the generator in spec.cpp (see [Writing a generator](/generator/)), the model solution in solution.cpp, and the input checker in verifier.py. Other solutions go in solutions/, in a folder named after the verdict they should get: ac, wa, tle or rte.
+This creates a [problem folder](/guides/problem-folder/). Write the generator in spec.cpp (see [Writing a generator](/generator/)), the model solution in solution.cpp, and the input checker in verifier.py. For a Rust model, replace `solution.cpp` with `solution.rs`. Other solutions go in solutions/, in a folder named after the verdict they should get: ac, wa, tle or rte.
 
 If you'd rather start from a problem that already works, use a [template](/guides/templates/):
 

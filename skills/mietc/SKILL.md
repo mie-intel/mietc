@@ -3,7 +3,7 @@ name: mietc
 description: Prepare ICPC-style competitive programming problems for DOMjudge with the mietc CLI and its tcframe generator. Use this skill whenever the user works in a mietc problem folder (config.json + spec.cpp, solutions/, tc/, mietc.yaml) or asks to create a problem, write or fix a tcframe spec.cpp generator, add test cases, constraints or subtasks, write a model solution, scorer, communicator or verifier.py, grade solutions, check expected verdicts (AC/WA/TLE/RTE), or explain mietc output, even if they don't say "mietc" by name.
 license: MIT
 metadata:
-  mietc-version: "0.3.0"
+  mietc-version: "0.4.0"
 ---
 
 # mietc
@@ -12,7 +12,7 @@ mietc prepares one problem at a time for DOMjudge: a C++ generator (`spec.cpp`,
 written with the tcframe API) produces the test data, a model solution produces
 the expected outputs, and mietc grades every other solution under the problem's
 limits, the way DOMjudge would. Run `mietc --version` first: this skill describes
-mietc 0.3.0, and `mietc <command> --help` is the truth for the installed version.
+mietc 0.4.0, and `mietc <command> --help` is the truth for the installed version.
 
 ## Where things are
 
@@ -24,7 +24,7 @@ contest/
   <slug>/             one problem
     config.json       limits, sample count, expected verdicts
     spec.cpp          the generator (tcframe)
-    solution.cpp      model solution (.cpp, .c, .py or .java)
+    solution.cpp      model solution (.cpp, .c, .py, .java or .rs)
     scorer.cpp        optional output checker
     communicator.cpp  interactive problems only
     verifier.py       input checker
@@ -102,7 +102,7 @@ Read these when the task needs them:
 - [references/commands.md](references/commands.md): every command, option and exit status.
 - [references/problem-folder.md](references/problem-folder.md): config.json, expected verdicts, scorer, communicator and verifier protocols.
 - [references/generator.md](references/generator.md): writing `spec.cpp`: I/O formats, constraints, subtasks, test groups, multi-case files, `rnd`.
-- [references/configuration.md](references/configuration.md): `mietc.yaml` keys and how each language is compiled and run (C, C++, Python, Java).
+- [references/configuration.md](references/configuration.md): `mietc.yaml` keys and how each language is compiled and run (C, C++, Python, Java, Rust).
 - [references/troubleshooting.md](references/troubleshooting.md): what common failures mean and how to fix them.
 
 The full documentation is at https://mietc.mieintel.dev.

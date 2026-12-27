@@ -12,7 +12,9 @@
 </p>
 
 mietc builds your test case generator, writes and verifies the test data, and
-grades every solution against the verdict it should get.
+grades every solution against the verdict it should get. Write solutions in
+C++, C, Python, Java or Rust. For Rust, put a standalone file in
+`solutions/ac/` or use `solution.rs` as the model.
 
 <p align="center">
   <picture>
