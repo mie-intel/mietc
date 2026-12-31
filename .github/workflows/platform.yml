@@ -112,7 +112,8 @@ jobs:
 
   publish:
     needs: test
-    if: inputs.tag != ''
+    # A reused master check skips wait. Require the platform build to succeed.
+    if: "!cancelled() && inputs.tag != '' && needs.test.result == 'success'"
     runs-on: ubuntu-latest
     defaults:
       run:
