@@ -32,7 +32,7 @@ never checks the OS itself.
    `DiffScorer.hpp` and `Communicator.hpp` have `_WIN32` branches.
 3. **CI.** Add the OS to the `test` matrix in `.github/workflows/mietc.yml`.
    The `templates` test then proves every template generates and grades there.
-4. **Release.** Add a `build` matrix entry that produces
+4. **Release.** Add a target and build step in `.github/workflows/platform.yml` that produces
    `mietc-<RELEASE_TARGET><EXE_SUFFIX>` (and an archive). `publish` adds it to
    `SHA256SUMS`, and `mietc update` finds it by that name.
 5. **Docs.** Install steps in `web/src/content/docs/getting-started.md`, and a

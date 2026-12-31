@@ -1,0 +1,157 @@
+name: mietc platform
+on:
+  workflow_call:
+    inputs:
+      sha:
+        required: true
+        type: string
+      check:
+        required: true
+        type: string
+      os:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+
+jobs:
+  wait:
+    if: inputs.check != 'missing' && inputs.check != 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for master tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.check }}
+        run: |
+          if [ "$JOB_ID" = failed ]; then
+            echo "Master tests failed. Re-run the failed master job first."
+            exit 1
+          fi
+          while true; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID" --jq '.conclusion // "pending"')
+            case "$status" in
+              success) exit 0 ;;
+              pending) sleep 60 ;;
+              *) echo "Master test ended with $status"; exit 1 ;;
+            esac
+          done
+
+  test:
+    needs: wait
+    if: >-
+      !cancelled() && (needs.wait.result == 'success' ||
+      inputs.check == 'missing' || inputs.check == 'success')
+    runs-on: ${{ inputs.os }}
+    permissions:
+      contents: read
+    outputs:
+      target: ${{ steps.platform.outputs.target }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+      # macOS g++ is clang (no <bits/stdc++.h>); mietc uses Homebrew's g++-NN.
+      - name: Install GCC (macOS)
+        if: inputs.check == 'missing' && runner.os == 'macOS'
+        run: brew install gcc && ls "$(brew --prefix)"/bin/g++-*
+      - name: Test mietc
+        if: inputs.check == 'missing'
+        run: cargo test --locked --manifest-path cli/Cargo.toml
+        env:
+          RUSTFLAGS: -D warnings
+      - name: tcframe Windows smoke test
+        if: inputs.check == 'missing' && runner.os == 'Windows'
+        shell: bash
+        run: cpp/test/windows/smoke.sh
+
+      - id: platform
+        if: inputs.tag != ''
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) target=x86_64-unknown-linux-gnu ;;
+            Windows) target=x86_64-pc-windows-msvc ;;
+            macOS) target=aarch64-apple-darwin ;;
+            *) exit 1 ;;
+          esac
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+      - name: Build tarball and binary (macOS)
+        if: inputs.tag != '' && runner.os == 'macOS'
+        run: |
+          cargo build --release --manifest-path cli/Cargo.toml
+          mkdir dist
+          tar -czf dist/mietc-${{ steps.platform.outputs.target }}.tar.gz -C cli/target/release mietc
+          cp cli/target/release/mietc dist/mietc-${{ steps.platform.outputs.target }}
+      - name: Build .deb, tarball and binary (Linux)
+        if: inputs.tag != '' && runner.os == 'Linux'
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb --manifest-path cli/Cargo.toml
+          mkdir dist
+          tar -czf dist/mietc-${{ steps.platform.outputs.target }}.tar.gz -C cli/target/release mietc
+          cp cli/target/release/mietc dist/mietc-${{ steps.platform.outputs.target }}
+          cp cli/target/debian/*.deb dist/
+      - name: Build zip and exe (Windows)
+        if: inputs.tag != '' && runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release --manifest-path cli/Cargo.toml
+          mkdir dist
+          7z a dist/mietc-${{ steps.platform.outputs.target }}.zip ./cli/target/release/mietc.exe
+          cp cli/target/release/mietc.exe dist/mietc-${{ steps.platform.outputs.target }}.exe
+      - uses: actions/upload-artifact@v6
+        if: inputs.tag != ''
+        with:
+          name: dist-${{ steps.platform.outputs.target }}
+          path: dist/*
+
+  publish:
+    needs: test
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ inputs.tag }}
+      queue: max
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist-${{ needs.test.outputs.target }}
+          path: dist
+      - name: Add platform files and refresh SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! gh release view "$TAG" --json assets > release.json; then
+            gh release create "$TAG" --verify-tag --draft --title "mietc $TAG" --generate-notes
+            gh release view "$TAG" --json assets > release.json
+          fi
+
+          # Keep previously published binaries, including on reruns.
+          for file in dist/*; do
+            if ! jq -e --arg name "${file##*/}" '.assets | any(.name == $name)' release.json; then
+              gh release upload "$TAG" "$file"
+            fi
+          done
+
+          release_url=$(gh release view "$TAG" --json apiUrl --jq .apiUrl)
+          gh api "$release_url" > release.json
+          jq -er '.assets[] | select(.name != "SHA256SUMS") |
+            if .digest | test("^sha256:[a-f0-9]{64}$") then
+              "\(.digest[7:])  \(.name)"
+            else error("Missing SHA256 for " + .name) end' release.json | sort > SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber
+          if jq -e .draft release.json; then
+            gh release edit "$TAG" --draft=false
+          fi

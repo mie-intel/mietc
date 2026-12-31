@@ -6,6 +6,10 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag mietc-vX.Y.Z (created from master if missing, blank for tests)
+        type: string
 
 jobs:
   # Which jobs this change needs: a change to platform/macos.rs only tests on
@@ -13,7 +17,13 @@ jobs:
   # Tags (releases), new branches and manual runs test everything.
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
     outputs:
+      tag: ${{ steps.select.outputs.tag }}
+      sha: ${{ steps.select.outputs.sha }}
+      checks: ${{ steps.select.outputs.checks }}
       oses: ${{ steps.select.outputs.oses }}
       tcframe: ${{ steps.select.outputs.tcframe }}
     steps:
@@ -22,11 +32,32 @@ jobs:
           fetch-depth: 0
       - id: select
         env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] || [[ "$REF" == refs/tags/* ]] || [ -z "$BEFORE" ] \
+          if [[ "$REF" == refs/tags/mietc-v* ]]; then
+            TAG=${REF#refs/tags/}
+          fi
+          if [ -n "$TAG" ]; then
+            [[ "$TAG" =~ ^mietc-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            if [ "$EVENT" = workflow_dispatch ]; then
+              [[ "$REF" == refs/heads/master ]]
+            fi
+            sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}" 2>/dev/null || git rev-parse HEAD)
+            version=$(git show "$sha:cli/Cargo.toml" | python3 -c 'import sys,tomllib; print(tomllib.loads(sys.stdin.read())["package"]["version"])')
+            [[ "$TAG" == "mietc-v$version" ]]
+            if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+              [[ "$EVENT" == workflow_dispatch ]]
+              gh api --method POST repos/{owner}/{repo}/git/refs -f ref="refs/tags/$TAG" -f sha="$sha"
+            fi
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            python3 .github/ci/select.py --all | grep '^oses=' >> "$GITHUB_OUTPUT"
+            python3 -I .github/ci/release.py "$sha" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = workflow_dispatch ] || [[ "$REF" == refs/tags/* ]] || [ -z "$BEFORE" ] \
              || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}"; then
             python3 .github/ci/select.py --all >> "$GITHUB_OUTPUT"
           else
@@ -35,40 +66,41 @@ jobs:
           cat "$GITHUB_OUTPUT"
 
   test:
-    needs: changes
-    if: needs.changes.outputs.oses != '[]'
+    needs: [changes, tcframe]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      (needs.changes.outputs.tag == '' || needs.tcframe.result == 'success' || needs.changes.outputs.tcframe == 'false') &&
+      needs.changes.outputs.oses != '[]'
     strategy:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.oses) }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      # macOS g++ is clang (no <bits/stdc++.h>); mietc uses Homebrew's g++-NN.
-      - name: Install GCC (macOS)
-        if: runner.os == 'macOS'
-        run: brew install gcc && ls "$(brew --prefix)"/bin/g++-*
-      - name: Test mietc
-        run: cargo test --locked --manifest-path cli/Cargo.toml
-        env:
-          RUSTFLAGS: -D warnings
-      - name: tcframe Windows smoke test
-        if: runner.os == 'Windows'
-        shell: bash
-        run: cpp/test/windows/smoke.sh
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/platform.yml
+    with:
+      os: ${{ matrix.os }}
+      tag: ${{ needs.changes.outputs.tag }}
+      sha: ${{ needs.changes.outputs.sha || github.sha }}
+      check: ${{ fromJSON(needs.changes.outputs.checks || '{}')[matrix.os] || 'missing' }}
 
   # tcframe's own test suite: checks that the tcframe bundled in mietc (with its
   # Windows layer) still behaves like upstream, so problems stay tcframe-compatible.
   tcframe:
     needs: changes
     if: needs.changes.outputs.tcframe == 'true'
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: cpp
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.changes.outputs.sha || github.sha }}
       - name: Build tcframe tests
         run: cmake -S . -B build && cmake --build build -j4
       - name: Unit tests
@@ -77,70 +109,3 @@ jobs:
         run: cd build && ./test_integration
       - name: End-to-end tests
         run: cd build && ./test_ete
-
-  # Release: build the files on each OS, then publish them together with SHA256SUMS
-  # (mietc update checks every download against it).
-  build:
-    if: startsWith(github.ref, 'refs/tags/mietc-v')
-    needs: [test, tcframe]
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - os: macos-latest
-            target: aarch64-apple-darwin
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build tarball and binary (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          cargo build --release --manifest-path cli/Cargo.toml
-          mkdir dist
-          tar -czf dist/mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
-          cp cli/target/release/mietc dist/mietc-${{ matrix.target }}
-      - name: Build .deb, tarball and binary (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          cargo install cargo-deb --locked
-          cargo deb --manifest-path cli/Cargo.toml
-          mkdir dist
-          tar -czf dist/mietc-${{ matrix.target }}.tar.gz -C cli/target/release mietc
-          cp cli/target/release/mietc dist/mietc-${{ matrix.target }}
-          cp cli/target/debian/*.deb dist/
-      - name: Build zip and exe (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cargo build --release --manifest-path cli/Cargo.toml
-          mkdir dist
-          7z a dist/mietc-${{ matrix.target }}.zip ./cli/target/release/mietc.exe
-          cp cli/target/release/mietc.exe dist/mietc-${{ matrix.target }}.exe
-      - uses: actions/upload-artifact@v6
-        with:
-          name: dist-${{ matrix.target }}
-          path: dist/*
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/mietc-v')
-    needs: [build]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Write SHA256SUMS
-        working-directory: dist
-        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - uses: softprops/action-gh-release@v3
-        with:
-          name: mietc ${{ github.ref_name }}
-          generate_release_notes: true
-          files: dist/*
